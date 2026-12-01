@@ -1,0 +1,69 @@
+from __future__ import annotations
+
+import logging
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app import __version__
+from app.agents import tools as _tools  # noqa: F401  (register tools)
+from app.config import get_settings
+from app.db.store import get_store
+from app.routers import (
+    agents_api,
+    board,
+    candidates,
+    events,
+    health,
+    office,
+    openings,
+    runs,
+    student,
+    work_test,
+    workspace,
+)
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+
+settings = get_settings()
+
+app = FastAPI(
+    title="RiseCrew API",
+    description="Hire by proof, not by resume. FastAPI + LangGraph backend for the Homingo Hackathon Agents track.",
+    version=__version__,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins + ["http://127.0.0.1:3000"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(health.router)
+app.include_router(runs.router)
+app.include_router(openings.router)
+app.include_router(workspace.router)
+app.include_router(work_test.router)
+app.include_router(board.router)
+app.include_router(candidates.router)
+app.include_router(office.router)
+app.include_router(student.router)
+app.include_router(agents_api.router)
+app.include_router(events.router)
+
+
+@app.on_event("startup")
+def startup() -> None:
+    get_store()
+
+
+@app.get("/")
+def root():
+    return {
+        "name": "RiseCrew API",
+        "docs": "/docs",
+        "health": "/health",
+        "version": __version__,
+    }

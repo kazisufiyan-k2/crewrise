@@ -1,0 +1,485 @@
+{
+  "generic": {
+    "id": "generic",
+    "default_title": "Team member",
+    "aliases": [],
+    "must_have": ["Relevant experience", "Clear communication"],
+    "nice_to_have": ["Teamwork", "Attention to detail"],
+    "evidence_sources": ["LinkedIn public", "personal sites", "published articles"],
+    "evidence_domains": ["linkedin.com"],
+    "crustdata_query": "{title} {location}",
+    "job_type": "Full time",
+    "salary": "Not set",
+    "default_work_notes": "Give a short practical task that shows the core work of this role. 2 hours max.",
+    "questions": [
+      {"type": "Experience", "q": "Tell me about a piece of work in this field that you are proud of.", "checks": "Looks for a concrete example, not a slogan"},
+      {"type": "Practical", "q": "If you joined tomorrow, what would you do in the first week?", "checks": "Sense of priorities"},
+      {"type": "Situation", "q": "The owner wants a same-day update and the data is messy. What do you do first?", "checks": "Calm, practical thinking"},
+      {"type": "Practical", "q": "Walk me through one mistake you caught in this kind of work.", "checks": "Honesty and attention to detail"}
+    ],
+    "work_test": {
+      "title": "Practical task for this role",
+      "goal": "Show that you can do the core work of this role with a small, realistic sample.",
+      "steps": [
+        "Read the sample brief carefully and list what you will do first.",
+        "Complete the main task described in the owner's notes.",
+        "Double-check your work and note anything unusual.",
+        "Write a short summary the owner can read in two minutes."
+      ],
+      "deliverable": "One file or short write-up that a busy owner can review.",
+      "time": "2 hours",
+      "rubric": [
+        {"item": "Task completed correctly", "weight": 40},
+        {"item": "Clear working", "weight": 30},
+        {"item": "Notes for the owner", "weight": 20},
+        {"item": "Time discipline", "weight": 10}
+      ]
+    }
+  },
+  "families": [
+    {
+      "id": "ai_ml",
+      "default_title": "AI Engineer",
+      "aliases": ["ai engineer", "ai eng", "artificial intelligence", "ml engineer", "machine learning", "data scientist", "llm", "genai", "generative ai", "nlp engineer", "deep learning", "applied scientist", "research engineer"],
+      "must_have": ["Python", "PyTorch or TensorFlow", "Machine learning", "Git and GitHub"],
+      "nice_to_have": ["Hugging Face", "LangChain or RAG", "CUDA", "Published writing or a Kaggle profile"],
+      "evidence_sources": ["GitHub", "Hugging Face", "Kaggle", "personal sites", "published articles"],
+      "evidence_domains": ["github.com", "huggingface.co", "kaggle.com", "arxiv.org"],
+      "crustdata_query": "AI engineer machine learning Python {location}",
+      "job_type": "Full time · Remote or hybrid",
+      "salary": "₹12L to ₹24L / year",
+      "default_work_notes": "Small RAG or classification task. They share a GitHub repo and a short write-up. 3 hours max.",
+      "questions": [
+        {"type": "Practical", "q": "A customer support bot is citing the wrong policy page. How do you debug the RAG pipeline?", "checks": "Thinks about retrieval, chunking, and evaluation, not only the model name"},
+        {"type": "Experience", "q": "Walk me through a model you trained or fine-tuned. What data, what metric, what failed first?", "checks": "Concrete experiment, not a course certificate"},
+        {"type": "Practical", "q": "How would you evaluate an LLM feature before it reaches customers?", "checks": "Offline metrics plus a small human review plan"},
+        {"type": "Situation", "q": "The GPU budget is tight and the owner wants a demo in a week. What do you cut and what do you keep?", "checks": "Practical scoping"}
+      ],
+      "work_test": {
+        "title": "Support-bot RAG starter",
+        "goal": "Show that you can build a small, honest retrieval pipeline and explain how you would check it.",
+        "steps": [
+          "Use the sample 20-page policy pack (provided as markdown).",
+          "Build a simple retriever plus an LLM answer step (open source is fine).",
+          "Show 5 example questions with the retrieved passages and the final answer.",
+          "Write a short note on failure cases and how you would evaluate this next week."
+        ],
+        "deliverable": "A GitHub repo with a README, a notebook or script, and a one-page evaluation note.",
+        "time": "3 hours",
+        "rubric": [
+          {"item": "Retrieval quality on the sample questions", "weight": 35},
+          {"item": "Clear, runnable code", "weight": 25},
+          {"item": "Honest evaluation note", "weight": 25},
+          {"item": "README a teammate can follow", "weight": 15}
+        ]
+      }
+    },
+    {
+      "id": "software",
+      "default_title": "Software Engineer",
+      "aliases": ["software engineer", "software developer", "backend", "back end", "fullstack", "full stack", "full-stack", "sde", "programmer", "python developer", "java developer", "node developer"],
+      "must_have": ["One backend language (Python, Node.js or Java)", "REST APIs", "SQL", "Git and GitHub"],
+      "nice_to_have": ["Tests", "Docker", "Cloud basics"],
+      "evidence_sources": ["GitHub", "personal sites", "app stores", "published articles"],
+      "evidence_domains": ["github.com", "gitlab.com"],
+      "crustdata_query": "software engineer backend {location}",
+      "job_type": "Full time · Remote or hybrid",
+      "salary": "₹10L to ₹20L / year",
+      "default_work_notes": "Small API task with tests. Share a GitHub repo. 3 hours max.",
+      "questions": [
+        {"type": "Practical", "q": "An endpoint that was fast yesterday is timing out. How do you find the cause?", "checks": "Logs, query plans, and a calm order of checks"},
+        {"type": "Experience", "q": "Show me a service you built. What was the API shape and how did you test it?", "checks": "Concrete repo or design, not a job title"},
+        {"type": "Practical", "q": "How do you keep secrets and config out of git?", "checks": "Env files, not committed keys"},
+        {"type": "Situation", "q": "A teammate wants to add a new table 'just for now'. What do you ask first?", "checks": "Data model and rollback thinking"}
+      ],
+      "work_test": {
+        "title": "Small orders API",
+        "goal": "Show that you can design a tiny, tested API that a shop could actually run.",
+        "steps": [
+          "Build two endpoints: create an order and list orders for a customer.",
+          "Validate input and return clear errors.",
+          "Add a few tests for the happy path and one failure case.",
+          "Write a short README with how to run it."
+        ],
+        "deliverable": "A GitHub repo with the API, tests and a README.",
+        "time": "3 hours",
+        "rubric": [
+          {"item": "API works as specified", "weight": 35},
+          {"item": "Tests cover success and failure", "weight": 25},
+          {"item": "Clear code and errors", "weight": 25},
+          {"item": "README", "weight": 15}
+        ]
+      }
+    },
+    {
+      "id": "frontend",
+      "default_title": "Frontend Developer",
+      "aliases": ["frontend", "front end", "front-end", "react developer", "next.js", "nextjs", "ui engineer", "web developer", "javascript developer"],
+      "must_have": ["React", "TypeScript or JavaScript", "HTML and CSS", "Git and GitHub"],
+      "nice_to_have": ["Next.js", "Accessibility", "Testing Library"],
+      "evidence_sources": ["GitHub", "personal sites", "live demos", "app stores"],
+      "evidence_domains": ["github.com", "vercel.app", "netlify.app"],
+      "crustdata_query": "frontend developer React TypeScript {location}",
+      "job_type": "Full time · Remote",
+      "salary": "₹8L to ₹18L / year",
+      "default_work_notes": "Build a small React UI from a brief. Share a GitHub repo and a live preview. 3 hours max.",
+      "questions": [
+        {"type": "Practical", "q": "A list page feels slow when there are 2,000 rows. What do you try first?", "checks": "Virtualisation, memo, and measuring, not a rewrite"},
+        {"type": "Experience", "q": "Walk me through a UI you shipped. How did you handle loading, empty and error states?", "checks": "Real product thinking"},
+        {"type": "Practical", "q": "How do you keep typography and spacing consistent without a huge CSS file?", "checks": "Design tokens or a simple system"},
+        {"type": "Situation", "q": "Design wants a new animation on every card. The page already janks on mid-range phones. What do you say?", "checks": "Clear trade-off with the designer"}
+      ],
+      "work_test": {
+        "title": "Hiring board prototype",
+        "goal": "Show that you can build a clean, usable React UI from a short brief.",
+        "steps": [
+          "Build a three-column board (Sourced, Work test, Verified) with a few sample cards.",
+          "Cards should show name, role and a match score.",
+          "Handle an empty column and a loading state.",
+          "Add a short README and a live preview if you can."
+        ],
+        "deliverable": "A GitHub repo plus a live preview link (Vercel, Netlify or similar).",
+        "time": "3 hours",
+        "rubric": [
+          {"item": "UI matches the brief and is easy to use", "weight": 35},
+          {"item": "Loading, empty and error states", "weight": 20},
+          {"item": "Clean React and CSS", "weight": 30},
+          {"item": "README and preview", "weight": 15}
+        ]
+      }
+    },
+    {
+      "id": "design",
+      "default_title": "UI/UX Designer",
+      "aliases": ["ui/ux", "ui ux", "ux designer", "ui designer", "product designer", "visual designer", "graphic designer", "figma"],
+      "must_have": ["Figma", "User flows", "Visual design", "A public portfolio"],
+      "nice_to_have": ["Design systems", "Prototyping", "Basic HTML and CSS"],
+      "evidence_sources": ["Behance", "Dribbble", "Figma Community", "personal sites"],
+      "evidence_domains": ["behance.net", "dribbble.com", "figma.com"],
+      "crustdata_query": "UI UX product designer Figma {location}",
+      "job_type": "Full time · Hybrid",
+      "salary": "₹7L to ₹16L / year",
+      "default_work_notes": "Redesign a short flow in Figma and share the file plus a write-up. 3 hours max.",
+      "questions": [
+        {"type": "Practical", "q": "A shop owner is lost on the current checkout. How would you find the real problem before you draw screens?", "checks": "Research first, not decoration"},
+        {"type": "Experience", "q": "Walk me through one case study. What changed after the design shipped?", "checks": "Outcome, not only screenshots"},
+        {"type": "Practical", "q": "How do you hand a Figma file to an engineer so they are not guessing spacings?", "checks": "Auto layout, tokens, notes"},
+        {"type": "Situation", "q": "The owner loves a dark, busy look. Users are mostly on bright shop floors. What do you recommend?", "checks": "Honest advice, not just 'yes'"}
+      ],
+      "work_test": {
+        "title": "Shortlist review, redesigned",
+        "goal": "Show that you can make a hiring shortlist easier to scan for a busy owner.",
+        "steps": [
+          "Study the sample shortlist screen (text brief provided).",
+          "Design a mobile and desktop version in Figma.",
+          "Show hover or tap for 'Why this score?'",
+          "Write 5 lines on what you changed and why."
+        ],
+        "deliverable": "A Figma link (view access) and a short write-up. Behance or Dribbble is a plus.",
+        "time": "3 hours",
+        "rubric": [
+          {"item": "Clear hierarchy and scanability", "weight": 35},
+          {"item": "Mobile and desktop", "weight": 20},
+          {"item": "Thoughtful Why? detail", "weight": 25},
+          {"item": "Write-up", "weight": 20}
+        ]
+      }
+    },
+    {
+      "id": "product",
+      "default_title": "Product Manager",
+      "aliases": ["product manager", "product owner", "pm ", "associate product", "product lead"],
+      "must_have": ["Writing a clear brief", "Prioritisation", "Talking to users", "Working with design and engineering"],
+      "nice_to_have": ["SQL or basic analytics", "Roadmapping", "A shipped product story"],
+      "evidence_sources": ["personal sites", "published articles", "LinkedIn public", "app stores"],
+      "evidence_domains": ["linkedin.com", "medium.com", "substack.com"],
+      "crustdata_query": "product manager {location}",
+      "job_type": "Full time · Hybrid",
+      "salary": "₹12L to ₹25L / year",
+      "default_work_notes": "Write a one-page brief for a small feature, with a simple success metric. 2 hours max.",
+      "questions": [
+        {"type": "Practical", "q": "We can ship only one of three requested features this month. How do you choose?", "checks": "A clear rule, not gut feel only"},
+        {"type": "Experience", "q": "Tell me about a feature you killed or delayed. What did you learn?", "checks": "Honesty about trade-offs"},
+        {"type": "Practical", "q": "How would you know if a new onboarding flow is working in two weeks?", "checks": "A measurable signal"},
+        {"type": "Situation", "q": "Engineering says a request is a rewrite. Sales already promised it. What do you do this afternoon?", "checks": "Calm communication with both sides"}
+      ],
+      "work_test": {
+        "title": "One-page feature brief",
+        "goal": "Show that you can turn a messy owner request into a brief a designer and engineer can use.",
+        "steps": [
+          "Read the sample notes from the owner.",
+          "Write the problem, the user, the scope, and what is out of scope.",
+          "Propose one success metric and one risk.",
+          "List questions you would still ask before build starts."
+        ],
+        "deliverable": "A one-page brief (doc or markdown).",
+        "time": "2 hours",
+        "rubric": [
+          {"item": "Problem and scope are clear", "weight": 35},
+          {"item": "A usable success metric", "weight": 25},
+          {"item": "Risks and open questions", "weight": 25},
+          {"item": "Short and readable", "weight": 15}
+        ]
+      }
+    },
+    {
+      "id": "sales",
+      "default_title": "Sales Executive",
+      "aliases": ["sales executive", "sales", "business development", "bde", "b2b sales", "account executive", "inside sales"],
+      "must_have": ["B2B or field sales", "Clear spoken communication", "CRM basics"],
+      "nice_to_have": ["Gujarati or Hindi", "Demo skills", "A simple pipeline habit"],
+      "evidence_sources": ["LinkedIn public", "personal sites", "published articles"],
+      "evidence_domains": ["linkedin.com"],
+      "crustdata_query": "sales executive business development {location}",
+      "job_type": "Full time · Field or hybrid",
+      "salary": "₹18k + incentives / month",
+      "default_work_notes": "Write a short outreach script and a 5-step follow-up plan for a sample product. 90 minutes.",
+      "questions": [
+        {"type": "Practical", "q": "A shop owner says 'send a WhatsApp, I will see'. What do you send, and when do you follow up?", "checks": "A specific message and a date, not 'I will stay in touch'"},
+        {"type": "Experience", "q": "Tell me about a deal you almost lost and how you recovered it.", "checks": "A real story with numbers if possible"},
+        {"type": "Practical", "q": "How do you keep your pipeline honest in a CRM?", "checks": "Stages and next actions"},
+        {"type": "Situation", "q": "The product is not ready for a feature the buyer asked for. What do you say on the call?", "checks": "Does not invent a promise"}
+      ],
+      "work_test": {
+        "title": "First 10 days of outreach",
+        "goal": "Show that you can start a simple, honest sales motion for a small product.",
+        "steps": [
+          "Read the one-page product sheet.",
+          "Write a 6-line outreach message (email or WhatsApp).",
+          "List 8 sample accounts and why each one might care.",
+          "Write a 5-step follow-up plan with timing."
+        ],
+        "deliverable": "A one-page plan plus the outreach message.",
+        "time": "90 minutes",
+        "rubric": [
+          {"item": "Message is clear and honest", "weight": 30},
+          {"item": "Account list has a reason for each", "weight": 25},
+          {"item": "Follow-up plan is realistic", "weight": 30},
+          {"item": "Easy for an owner to review", "weight": 15}
+        ]
+      }
+    },
+    {
+      "id": "marketing",
+      "default_title": "Digital Marketer",
+      "aliases": ["digital marketer", "digital marketing", "performance marketing", "growth marketer", "performance marketer", "social media manager", "seo specialist", "paid ads", "meta ads", "google ads"],
+      "must_have": ["Campaign planning", "SEO or paid ads", "Basic analytics", "Clear writing"],
+      "nice_to_have": ["Google Ads", "Meta Ads", "Content calendar", "Canva or Figma"],
+      "evidence_sources": ["published articles", "personal sites", "LinkedIn public", "campaign case studies"],
+      "evidence_domains": ["linkedin.com", "medium.com", "substack.com"],
+      "crustdata_query": "digital marketing performance SEO {location}",
+      "job_type": "Full time · Hybrid",
+      "salary": "₹6L to ₹14L / year",
+      "default_work_notes": "Write a 2-week campaign brief for a sample product, with one metric you would watch. 2 hours max.",
+      "questions": [
+        {"type": "Practical", "q": "A Facebook ad is cheap to click but nobody signs up. What do you check first?", "checks": "Landing page, offer, and audience, not 'spend more'"},
+        {"type": "Experience", "q": "Walk me through a campaign you ran. Budget, channel, result, and what you would change.", "checks": "Numbers and learning"},
+        {"type": "Practical", "q": "How would you start SEO for a new local service page?", "checks": "Intent, one page, and a simple link plan"},
+        {"type": "Situation", "q": "The owner wants 10 posts a day. You think 3 good ones will do better. How do you explain it?", "checks": "Clear advice without being rude"}
+      ],
+      "work_test": {
+        "title": "Two-week launch brief",
+        "goal": "Show that you can plan a small, measurable campaign a busy owner can approve.",
+        "steps": [
+          "Read the sample product and audience notes.",
+          "Pick 1 or 2 channels and say why.",
+          "Write the offer, 3 content or ad ideas, and a simple calendar for 2 weeks.",
+          "Name one success metric and one thing you would stop if it fails."
+        ],
+        "deliverable": "A two-page campaign brief.",
+        "time": "2 hours",
+        "rubric": [
+          {"item": "Channel and offer are sensible", "weight": 30},
+          {"item": "Ideas are specific, not generic", "weight": 25},
+          {"item": "A clear success metric", "weight": 25},
+          {"item": "Easy for an owner to approve", "weight": 20}
+        ]
+      }
+    },
+    {
+      "id": "content",
+      "default_title": "Content Writer",
+      "aliases": ["content writer", "copywriter", "content marketer", "technical writer", "editor"],
+      "must_have": ["Clear writing", "Editing", "Research"],
+      "nice_to_have": ["SEO writing", "Technical topics", "A public writing sample"],
+      "evidence_sources": ["published articles", "personal sites", "LinkedIn public", "Substack or Medium"],
+      "evidence_domains": ["medium.com", "substack.com", "linkedin.com"],
+      "crustdata_query": "content writer copywriter {location}",
+      "job_type": "Full time or freelance · Remote",
+      "salary": "₹40k to ₹80k / month",
+      "default_work_notes": "Write a short landing-page draft and a blog outline from a brief. 2 hours max.",
+      "questions": [
+        {"type": "Practical", "q": "The owner wants the homepage to list every feature. How do you make it readable?", "checks": "Hierarchy and cuts, not more words"},
+        {"type": "Experience", "q": "Share a piece you published. What was the brief and what changed in editing?", "checks": "A real sample and process"},
+        {"type": "Practical", "q": "How do you check facts when writing about a product you did not build?", "checks": "Source checking"},
+        {"type": "Situation", "q": "A draft is due today and a reviewer is late. What do you do?", "checks": "A clear, calm plan"}
+      ],
+      "work_test": {
+        "title": "Landing page and outline",
+        "goal": "Show that you can write clearly for a small business product.",
+        "steps": [
+          "Read the one-page product brief.",
+          "Write a landing-page draft (headline, sub, 3 sections, CTA).",
+          "Write a 6-heading outline for a related blog post.",
+          "Add 3 questions you would still ask the owner."
+        ],
+        "deliverable": "A Google doc or markdown file.",
+        "time": "2 hours",
+        "rubric": [
+          {"item": "Headline and page are clear", "weight": 35},
+          {"item": "Tone fits a small business", "weight": 25},
+          {"item": "Blog outline is useful", "weight": 25},
+          {"item": "Open questions", "weight": 15}
+        ]
+      }
+    },
+    {
+      "id": "hr",
+      "default_title": "HR Executive",
+      "aliases": ["hr executive", "human resources", "recruiter", "talent acquisition", "people operations", "hr generalist"],
+      "must_have": ["Hiring coordination", "Clear written communication", "Basic employment rules"],
+      "nice_to_have": ["Onboarding", "Payroll coordination", "A simple ATS or spreadsheet habit"],
+      "evidence_sources": ["LinkedIn public", "personal sites"],
+      "evidence_domains": ["linkedin.com"],
+      "crustdata_query": "HR executive recruiter {location}",
+      "job_type": "Full time · On site or hybrid",
+      "salary": "₹25k to ₹45k / month",
+      "default_work_notes": "Write a short hiring plan and a candidate email for a sample role. 90 minutes.",
+      "questions": [
+        {"type": "Practical", "q": "A hiring manager wants to reject someone after a casual chat, with no notes. What do you do?", "checks": "Fair process and a written reason"},
+        {"type": "Experience", "q": "Tell me how you ran a hiring loop from intake to offer.", "checks": "A real sequence of steps"},
+        {"type": "Practical", "q": "How do you keep candidate data safe in a small company?", "checks": "Access and retention basics"},
+        {"type": "Situation", "q": "Two finalists look close. The team is split. How do you help them decide?", "checks": "A structured comparison, not a vote only"}
+      ],
+      "work_test": {
+        "title": "Hiring plan for one role",
+        "goal": "Show that you can run a fair, simple hiring process for a small team.",
+        "steps": [
+          "Read the sample role brief.",
+          "Write a 2-week hiring plan (sourcing, screen, interview, offer).",
+          "Draft the first email to a shortlisted candidate.",
+          "List 4 questions you would ask the hiring manager before kickoff."
+        ],
+        "deliverable": "A two-page plan plus the email draft.",
+        "time": "90 minutes",
+        "rubric": [
+          {"item": "Plan is realistic", "weight": 35},
+          {"item": "Process is fair and clear", "weight": 25},
+          {"item": "Email is professional and kind", "weight": 25},
+          {"item": "Good kickoff questions", "weight": 15}
+        ]
+      }
+    },
+    {
+      "id": "accounts",
+      "default_title": "Accountant",
+      "aliases": ["accountant", "accounts executive", "accounts assistant", "bookkeeper", "tally", "gst", "chartered accountant", "ca intern"],
+      "must_have": ["Tally Prime", "GST", "Bank reconciliation", "MS Excel"],
+      "nice_to_have": ["E-way bill", "TDS", "Gujarati"],
+      "evidence_sources": ["personal sites", "work samples", "LinkedIn public"],
+      "evidence_domains": ["linkedin.com"],
+      "crustdata_query": "accountant Tally GST {location}",
+      "job_type": "Full time · On site",
+      "salary": "₹22k to ₹30k / month",
+      "default_work_notes": "check tally + gst skills. give them sample sales and purchase for one month, they should make gstr-1 and 3b summary and do bank reco. 2 hours max",
+      "questions": [
+        {"type": "Practical", "q": "A supplier invoice has the wrong GSTIN. What do you do before filing GSTR-1?", "checks": "Knows how to handle invoice errors and credit notes"},
+        {"type": "Experience", "q": "Which version of Tally have you used, and for how many companies at a time?", "checks": "Confirms the Tally claim with detail"},
+        {"type": "Practical", "q": "The bank balance and Tally balance differ by ₹4,200. Walk me through how you find it.", "checks": "Bank reconciliation thinking"},
+        {"type": "Situation", "q": "The owner needs the monthly sales report by 10 am and the data is messy. What do you do first?", "checks": "Prioritising and Excel comfort"}
+      ],
+      "work_test": {
+        "title": "Monthly GST and bank reconciliation task",
+        "goal": "Show that you can close one month of accounts for a small trading firm using Tally and Excel.",
+        "steps": [
+          "Open the sample company file with 42 sales and 18 purchase entries for October.",
+          "Prepare the GSTR-1 summary (B2B and B2C) and the GSTR-3B tax summary.",
+          "Reconcile the bank statement with the Tally bank ledger and list any differences.",
+          "Write 3 short notes for the owner about anything unusual you found."
+        ],
+        "deliverable": "One Excel file with 3 sheets (GSTR-1, GSTR-3B, Bank reco) and a short notes section.",
+        "time": "2 hours",
+        "rubric": [
+          {"item": "GSTR-1 correct", "weight": 30},
+          {"item": "GSTR-3B correct", "weight": 30},
+          {"item": "Bank reco matches", "weight": 25},
+          {"item": "Clear notes for owner", "weight": 15}
+        ]
+      }
+    },
+    {
+      "id": "operations",
+      "default_title": "Operations Executive",
+      "aliases": ["operations", "ops executive", "inventory", "store keeper", "storekeeper", "warehouse", "logistics", "supply chain", "inventory assistant"],
+      "must_have": ["Inventory management", "MS Excel", "Follow-through"],
+      "nice_to_have": ["Barcode billing", "Vendor coordination", "Basic GST awareness"],
+      "evidence_sources": ["LinkedIn public", "personal sites"],
+      "evidence_domains": ["linkedin.com"],
+      "crustdata_query": "operations inventory warehouse {location}",
+      "job_type": "Full time · On site",
+      "salary": "₹15k to ₹25k / month",
+      "default_work_notes": "Build a simple stock sheet and a weekly ops checklist from messy notes. 2 hours max.",
+      "questions": [
+        {"type": "Practical", "q": "Physical stock is 12 units short of the system. What do you do before you adjust the number?", "checks": "Recount and trace, not a silent edit"},
+        {"type": "Experience", "q": "Tell me about a delay you caught early and how you fixed it.", "checks": "A real ops story"},
+        {"type": "Practical", "q": "How would you set a weekly stock review a shop owner will actually use?", "checks": "Simple, regular, visible"},
+        {"type": "Situation", "q": "A vendor is late again and a customer is waiting. What do you do today?", "checks": "Communication plus a backup plan"}
+      ],
+      "work_test": {
+        "title": "Weekly stock and ops sheet",
+        "goal": "Show that you can turn messy stock notes into a sheet a shop can run every week.",
+        "steps": [
+          "Enter the sample opening stock, inward and outward numbers.",
+          "Flag items below reorder level.",
+          "Write a one-page weekly checklist for the floor team.",
+          "Note two risks you see in the numbers."
+        ],
+        "deliverable": "One Excel sheet and a one-page checklist.",
+        "time": "2 hours",
+        "rubric": [
+          {"item": "Numbers are correct", "weight": 35},
+          {"item": "Reorder flags are right", "weight": 25},
+          {"item": "Checklist is usable", "weight": 25},
+          {"item": "Risk notes", "weight": 15}
+        ]
+      }
+    },
+    {
+      "id": "support",
+      "default_title": "Customer Support",
+      "aliases": ["customer support", "customer service", "support executive", "helpdesk", "help desk", "chat support", "whatsapp support"],
+      "must_have": ["Clear writing", "Patience", "WhatsApp or email etiquette"],
+      "nice_to_have": ["Hindi or English fluency", "A simple ticket habit", "Product curiosity"],
+      "evidence_sources": ["LinkedIn public", "personal sites"],
+      "evidence_domains": ["linkedin.com"],
+      "crustdata_query": "customer support customer service {location}",
+      "job_type": "Part time or full time · Remote",
+      "salary": "₹12k to ₹22k / month",
+      "default_work_notes": "Reply to 5 sample customer messages and write a short escalation note. 90 minutes.",
+      "questions": [
+        {"type": "Practical", "q": "A customer is angry because a delivery is late, and you cannot fix the courier today. What do you write back?", "checks": "Empathy plus a truthful next step"},
+        {"type": "Experience", "q": "Tell me about a tough ticket and how it ended.", "checks": "A real example"},
+        {"type": "Practical", "q": "When do you escalate instead of promising a fix yourself?", "checks": "Clear threshold"},
+        {"type": "Situation", "q": "Two chats arrive at once: a billing error and a 'just asking' message. What do you do first?", "checks": "Sensible priority"}
+      ],
+      "work_test": {
+        "title": "Five customer replies",
+        "goal": "Show that you can answer clearly, kindly and honestly.",
+        "steps": [
+          "Read the five sample messages (late delivery, refund, how-to, angry tone, unclear ask).",
+          "Write a reply for each, in the same channel style (WhatsApp or email).",
+          "Mark which two you would escalate, and why.",
+          "Write a 5-line note the owner can read at the end of the day."
+        ],
+        "deliverable": "A doc with 5 replies, escalations and a daily note.",
+        "time": "90 minutes",
+        "rubric": [
+          {"item": "Replies are clear and kind", "weight": 35},
+          {"item": "Facts are honest (no invented promises)", "weight": 25},
+          {"item": "Escalation judgement", "weight": 25},
+          {"item": "Daily note", "weight": 15}
+        ]
+      }
+    }
+  ]
+}

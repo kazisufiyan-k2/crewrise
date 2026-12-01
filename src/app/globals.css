@@ -1,0 +1,204 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
+  --font-heading: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+
+  /* RiseCrew brand tokens.
+     Base is warm cream with pure white cards on top. Borders are a light warm neutral.
+     Muted text is a warm gray with enough contrast on cream (about 5:1). */
+  /* Point at overridable vars so /app can retune without inlining cream hex into utilities. */
+  --color-cream: var(--rc-cream);
+  --color-cream-2: var(--rc-cream-2);
+  --color-ink: #14141F;
+  --color-ink-2: #33333F;
+  --color-line: var(--rc-line);
+  --color-subtle: var(--rc-subtle);
+  /* One dark contrast band on the home page */
+  --color-night: #12142B;
+  --color-night-2: #1A1D40;
+  --color-brand: #4338ca;
+  --color-brand-2: #3730a3;
+  --color-brand-soft: #eef0ff;
+
+  --color-scout: #7c5cf0;
+  --color-scout-soft: #f1edff;
+  --color-proof: #f0801f;
+  --color-proof-soft: #fff1e4;
+  --color-rise: #22b07d;
+  --color-rise-soft: #e5f7ef;
+  --color-captain: #1f2a5c;
+  --color-captain-soft: #e8ebf6;
+
+  --color-ok: #16a36a;
+  --color-warn: #d98a07;
+  --color-bad: #e0453a;
+
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-3xl: 28px;
+  --radius-4xl: 36px;
+
+  --shadow-soft: 0 1px 2px rgba(20, 20, 31, 0.04), 0 8px 24px -12px rgba(20, 20, 31, 0.10);
+  --shadow-float: 0 2px 4px rgba(20, 20, 31, 0.04), 0 24px 48px -20px rgba(20, 20, 31, 0.22);
+  --shadow-ring: 0 0 0 1px rgba(20, 20, 31, 0.06);
+
+  --animate-pulse-ring: pulse-ring 1.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  @keyframes pulse-ring {
+    0% { transform: scale(1); opacity: 0.55; }
+    80%, 100% { transform: scale(2.6); opacity: 0; }
+  }
+
+  --animate-marquee: marquee 40s linear infinite;
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+}
+
+:root {
+  --radius: 12px;
+  --rc-cream: #FBF8F3;
+  --rc-cream-2: #F6F1E9;
+  --rc-line: #ECE6DC;
+  --rc-subtle: #6A6872;
+  --background: #FBF8F3;
+  --foreground: #14141F;
+  --card: #ffffff;
+  --card-foreground: #14141F;
+  --popover: #ffffff;
+  --popover-foreground: #14141F;
+  --primary: #14141F;
+  --primary-foreground: #ffffff;
+  --secondary: #F6F1E9;
+  --secondary-foreground: #14141F;
+  --muted: #F6F1E9;
+  --muted-foreground: #6A6872;
+  --accent: #F6F1E9;
+  --accent-foreground: #14141F;
+  --destructive: #e0453a;
+  --border: #ECE6DC;
+  --input: #E2DBCE;
+  --ring: #4338ca;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "ss01", "cv11";
+  }
+  ::selection {
+    background: #dfe1ff;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .text-balance { text-wrap: balance; }
+  .text-pretty { text-wrap: pretty; }
+  .hairline { box-shadow: var(--shadow-ring); }
+  .bg-dots {
+    background-image: radial-gradient(rgba(20, 20, 31, 0.09) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+  .bg-grid {
+    background-image:
+      linear-gradient(to right, rgba(20, 20, 31, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(20, 20, 31, 0.045) 1px, transparent 1px);
+    background-size: 56px 56px;
+  }
+  .mask-fade-b { mask-image: linear-gradient(to bottom, black 60%, transparent); }
+  .mask-fade-x { mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent); }
+  .scrollbar-none { scrollbar-width: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+  .scrollbar-thin { scrollbar-width: thin; scrollbar-color: #E2DBCE transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* App-only palette. Marketing pages keep the cream :root tokens above.
+   Utilities must read var(--rc-*) at the element, not a :root-computed cream hex. */
+html:has(.app-shell),
+.app-shell {
+  --background: #FAFAF9;
+  --color-background: #FAFAF9;
+  --rc-cream: #F6F5F2;
+  --rc-cream-2: #FBFAF8;
+  --rc-line: #EDEBE6;
+  --rc-subtle: #6B6B78;
+  --color-cream: #F6F5F2;
+  --color-cream-2: #FBFAF8;
+  --color-line: #EDEBE6;
+  --color-subtle: #6B6B78;
+  --border: #EDEBE6;
+  --color-border: #EDEBE6;
+  --secondary: #F6F5F2;
+  --muted: #F6F5F2;
+  --accent: #F6F5F2;
+  --input: #EDEBE6;
+  --muted-foreground: #6B6B78;
+}
+
+html:has(.app-shell) body {
+  background-color: #FAFAF9;
+}
+
+.app-shell {
+  background-color: #FAFAF9;
+  /* Soft latte/cream wash at the top only, with a tiny lavender hint for depth.
+     Same idea as the previous blue blur — faint, not a beige canvas. */
+  background-image:
+    radial-gradient(72% 32% at 22% 0%, rgba(233, 220, 200, 0.28), transparent 72%),
+    radial-gradient(58% 26% at 78% 0%, rgba(243, 231, 214, 0.30), transparent 70%),
+    radial-gradient(36% 18% at 52% 0%, rgba(228, 226, 255, 0.07), transparent 68%);
+  background-repeat: no-repeat;
+}
+
+.app-shell .scrollbar-thin {
+  scrollbar-color: #EDEBE6 transparent;
+}

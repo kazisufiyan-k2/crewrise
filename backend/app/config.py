@@ -1,0 +1,62 @@
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=str(BACKEND_DIR / ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    gemini_api_key: str = ""
+    groq_api_key: str = ""
+    gemini_model: str = "gemini-3.5-flash"
+    groq_model: str = "openai/gpt-oss-120b"
+
+    crustdata_api_key: str = ""
+    olostep_api_key: str = ""
+
+    supabase_url: str = ""
+    supabase_service_key: str = ""
+
+    frontend_origin: str = "http://localhost:3000"
+
+    sqlite_path: str = "./data/risecrew.db"
+    checkpoint_path: str = "./data/checkpoints.db"
+
+    host: str = "0.0.0.0"
+    port: int = Field(default=8000, alias="PORT")
+
+    @property
+    def cors_origins(self) -> list[str]:
+        origins = [o.strip() for o in self.frontend_origin.split(",") if o.strip()]
+        return origins or ["http://localhost:3000"]
+
+    @property
+    def supabase_configured(self) -> bool:
+        return bool(self.supabase_url and self.supabase_service_key)
+
+    @property
+    def sqlite_file(self) -> Path:
+        path = Path(self.sqlite_path)
+        if not path.is_absolute():
+            path = BACKEND_DIR / path
+        return path
+
+    @property
+    def checkpoint_file(self) -> Path:
+        path = Path(self.checkpoint_path)
+        if not path.is_absolute():
+            path = BACKEND_DIR / path
+        return path
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

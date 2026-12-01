@@ -1,0 +1,198 @@
+"""Crustdata People Search adapter.
+
+Docs: https://docs.crustdata.com/person-docs/search/introduction
+POST https://api.crustdata.com/person/search
+Headers: Authorization: Bearer <key>, x-api-version: 2025-11-01
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+from typing import Any
+
+from app.config import get_settings
+from app.integrations.http import request_json
+from app.fixtures.demo import seed_candidates_for_job
+from app.schemas import Candidate, Reason, SourceKind
+from app.timeutil import stamp
+
+log = logging.getLogger("risecrew.crustdata")
+
+CRUSTDATA_URL = "https://api.crustdata.com/person/search"
+API_VERSION = "2025-11-01"
+
+
+def _initials(name: str) -> str:
+    parts = [p for p in re.split(r"\s+", name.strip()) if p]
+    if not parts:
+        return "?"
+    if len(parts) == 1:
+        return parts[0][:2].upper()
+    return (parts[0][0] + parts[-1][0]).upper()
+
+
+def _years(profile: dict[str, Any]) -> str:
+    exp = profile.get("experience") or profile.get("experiences") or []
+    if isinstance(exp, list) and exp:
+        # Best-effort: count roles
+        n = len(exp)
+        return f"{n} roles"
+    return "—"
+
+
+def _city(profile: dict[str, Any]) -> str:
+    basic = profile.get("basic_profile") or {}
+    loc = basic.get("location") or profile.get("location") or {}
+    if isinstance(loc, str):
+        return loc.split(",")[0].strip()
+    if isinstance(loc, dict):
+        raw = loc.get("raw") or loc.get("city") or loc.get("name") or ""
+        return str(raw).split(",")[0].strip() or "—"
+    return "—"
+
+
+def _headline(profile: dict[str, Any]) -> str:
+    basic = profile.get("basic_profile") or {}
+    return basic.get("headline") or basic.get("current_title") or profile.get("headline") or "Candidate"
+
+
+def _name(profile: dict[str, Any]) -> str:
+    basic = profile.get("basic_profile") or {}
+    return basic.get("name") or basic.get("professional_network_name") or profile.get("name") or "Unknown"
+
+
+def _skills(profile: dict[str, Any]) -> list[str]:
+    raw = profile.get("skills") or (profile.get("basic_profile") or {}).get("skills") or []
+    names: list[str] = []
+    if isinstance(raw, list):
+        for item in raw:
+            if isinstance(item, str):
+                names.append(item)
+            elif isinstance(item, dict):
+                n = item.get("name") or item.get("skill")
+                if n:
+                    names.append(str(n))
+    return names[:8]
+
+
+def _slug(name: str, person_id: Any) -> str:
+    base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "candidate"
+    if person_id is not None:
+        return f"{base}-{person_id}"
+    return base
+
+
+def profile_to_candidate(profile: dict[str, Any], job_id: str, match: int) -> Candidate:
+    name = _name(profile)
+    pid = profile.get("crustdata_person_id") or profile.get("id")
+    skills = _skills(profile)
+    return Candidate(
+        id=_slug(name, pid),
+        name=name,
+        initials=_initials(name),
+        city=_city(profile),
+        headline=_headline(profile),
+        experience=_years(profile),
+        match=match,
+        blind_score=max(match - 4, 50),
+        stage="sourced",
+        source="Crustdata",
+        badges=["Sourced live"] if True else [],
+        skills=skills,
+        why=[Reason(kind="info", text="Sourced from Crustdata people search")],
+        claims=[],
+        evidence=[],
+        timeline=[],
+        hue=(hash(name) % 320),
+        job_id=job_id,
+        data_source="live",
+    )
+
+
+def _demo(job_id: str, title: str, location: str, limit: int) -> tuple[list[Candidate], SourceKind, str | None]:
+    people = seed_candidates_for_job(job_id, title, location)[:limit]
+    return people, "demo", None
+
+
+def search_people(
+    *,
+    query: str,
+    title: str = "",
+    location: str = "",
+    job_id: str = "search",
+    limit: int = 8,
+) -> tuple[list[Candidate], SourceKind, str | None]:
+    """Search people. Returns (candidates, source, error).
+
+    If the API key is missing or the call fails, returns labelled demo fixtures.
+    """
+    settings = get_settings()
+    if not settings.crustdata_api_key:
+        return _demo(job_id, title or query, location, limit)
+
+    filters: dict[str, Any] | None = None
+    conditions: list[dict[str, Any]] = []
+    # The role goes in the semantic query; a strict headline filter on an LLM title like
+    # "Frontend Developer (React/Next.js)" often matches no one, so only location is a hard filter.
+    if location:
+        # "Bengaluru · Hybrid" -> "Bengaluru"; remote roles search all of India instead of one city
+        city = re.split(r"[,·/|]", location)[0].strip()
+        if city and city.lower() not in {"remote", "india", "anywhere", "pan india"}:
+            conditions.append({"field": "basic_profile.location.full_location", "type": "(.)", "value": city})
+        else:
+            conditions.append({"field": "basic_profile.location.country", "type": "(.)", "value": "India"})
+    if len(conditions) == 1:
+        filters = conditions[0]
+    elif conditions:
+        filters = {"op": "and", "conditions": conditions}
+
+    payload: dict[str, Any] = {
+        "search": {"query": query or title or "accountant", "mode": "hybrid"},
+        "limit": max(1, min(limit, 25)),
+        "fields": [
+            "basic_profile.name",
+            "basic_profile.headline",
+            "basic_profile.location",
+            "basic_profile.profile_picture_permalink",
+            "social_handles",
+        ],
+    }
+    if filters:
+        payload["filters"] = filters
+
+    headers = {
+        "Authorization": f"Bearer {settings.crustdata_api_key}",
+        "Content-Type": "application/json",
+        "x-api-version": API_VERSION,
+    }
+    try:
+        res = request_json("POST", CRUSTDATA_URL, headers=headers, json=payload, timeout=25.0, attempts=2)
+        if res.status_code >= 400:
+            # Retry a simpler body in case field names or semantic search are rejected
+            log.warning("Crustdata rejected the search (%s): %s", res.status_code, res.text[:300])
+            simple = {"search": payload["search"], "limit": payload["limit"], "fields": payload["fields"]}
+            res = request_json("POST", CRUSTDATA_URL, headers=headers, json=simple, timeout=25.0, attempts=1)
+        res.raise_for_status()
+        body = res.json()
+    except Exception as exc:  # noqa: BLE001
+        log.warning("Crustdata search failed, using demo fixtures: %s", exc)
+        people, source, _ = _demo(job_id, title or query, location, limit)
+        return people, "demo", str(exc)
+
+    profiles = body.get("profiles") or body.get("results") or body.get("data") or []
+    if not isinstance(profiles, list) or not profiles:
+        people, source, _ = _demo(job_id, title or query, location, limit)
+        return people, "demo", "Crustdata returned no profiles"
+
+    out: list[Candidate] = []
+    for i, profile in enumerate(profiles[:limit]):
+        if not isinstance(profile, dict):
+            continue
+        match = max(92 - i * 3, 60)
+        cand = profile_to_candidate(profile, job_id, match)
+        cand.badges = ["Sourced live"]
+        out.append(cand)
+    if not out:
+        return _demo(job_id, title or query, location, limit)
+    return out, "live", None
