@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { AgentAvatar } from "@/components/crew/agent-avatar";
+import { RiseAccent } from "@/components/site/home/rise-accent";
 import type { AgentId } from "@/lib/types";
 
 const STEPS: {
@@ -56,8 +57,17 @@ export function StudentsTeaser() {
         @keyframes rc-float {
           50% { transform: translateY(-4px); }
         }
+        @property --rc-angle {
+          syntax: "<angle>";
+          inherits: false;
+          initial-value: 0deg;
+        }
         @keyframes rc-sweep {
-          to { transform: rotate(360deg); }
+          to { --rc-angle: 360deg; }
+        }
+        @keyframes rc-blink {
+          0%, 88%, 100% { transform: scaleY(0); }
+          93%, 96% { transform: scaleY(1); }
         }
         .rc-travel {
           animation: rc-travel 6s ease-in-out infinite alternate;
@@ -65,23 +75,43 @@ export function StudentsTeaser() {
         .rc-float {
           animation: rc-float 4.8s ease-in-out infinite;
         }
-        .rc-job-cta {
-          isolation: isolate;
-          overflow: hidden;
+        .rc-rise-img { animation: rc-float 5.2s ease-in-out infinite; }
+        .rc-glass {
+          -webkit-mask-image: radial-gradient(ellipse at center, #000 58%, transparent 100%);
+          mask-image: radial-gradient(ellipse at center, #000 58%, transparent 100%);
         }
-        .rc-job-cta::before {
-          content: "";
+        .rc-pupil {
           position: absolute;
-          inset: 0;
-          border-radius: inherit;
-          padding: 1.5px;
-          background: conic-gradient(from 0deg, transparent 0 72%, #e7fff2 86%, #128a56 100%);
-          -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-          -webkit-mask-composite: xor;
-          mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-          mask-composite: exclude;
+          z-index: 2;
+          width: 5.2%;
+          height: 4.4%;
+          margin-left: -2.6%;
+          margin-top: -2.2%;
+          border-radius: 999px;
+          background: #161616;
+          box-shadow: 0 0 0 1px #fff;
+        }
+        .rc-pupil-l { left: 34.6%; top: 40.5%; }
+        .rc-pupil-r { left: 58.2%; top: 39.8%; }
+        .rc-lid {
+          position: absolute;
+          z-index: 3;
+          width: 14%;
+          height: 11%;
+          border-radius: 40% 40% 46% 46%;
+          background: #5ecfb8;
+          transform: scaleY(0);
+          transform-origin: center top;
+          animation: rc-blink 5.4s ease-in-out infinite;
+        }
+        .rc-lid-l { left: 27.5%; top: 42.5%; }
+        .rc-lid-r { left: 58%; top: 41.8%; animation-delay: 0.05s; }
+        .rc-job-cta {
+          border: 1.5px solid transparent;
+          background:
+            linear-gradient(180deg, rgba(255,255,255,0.92), rgba(226,245,234,0.96)) padding-box,
+            conic-gradient(from var(--rc-angle), rgba(18,138,86,0.35) 0 90%, #f4fff8 96%, #128a56 100%) border-box;
           animation: rc-sweep 3.8s linear infinite;
-          pointer-events: none;
         }
         .rc-job-cta:hover .rc-knob,
         .rc-job-cta:focus-visible .rc-knob {
@@ -98,20 +128,20 @@ export function StudentsTeaser() {
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <div className="relative overflow-hidden rounded-[36px] border border-line bg-[#f7f6f3] px-5 py-8 shadow-float sm:px-10 sm:py-12">
           <div className="pointer-events-none absolute inset-0 bg-dots opacity-70" aria-hidden />
-          <div className="pointer-events-none absolute -right-6 top-8 hidden w-[280px] sm:block" aria-hidden>
-            <div className="absolute -inset-10 rounded-full bg-[radial-gradient(closest-side,rgba(120,220,160,0.45),transparent)] blur-2xl" />
-            <div className="relative grid grid-cols-3 gap-2.5 opacity-80">
-              {["h-16", "h-12 mt-4", "h-20", "h-14", "h-20 mt-2", "h-12", "h-10", "h-16", "h-14"].map((size, i) => (
+          <div className="rc-hero relative mx-auto mb-2 flex w-[220px] justify-center sm:absolute sm:right-10 sm:top-10 sm:mb-0 sm:w-[230px]">
+            <div className="rc-glass pointer-events-none absolute inset-[-18px] grid grid-cols-3 gap-2.5" aria-hidden>
+              {["h-14", "h-10 mt-3", "h-16", "h-12", "h-16 mt-1", "h-10", "h-9", "h-14", "h-12"].map((size, i) => (
                 <span
                   key={size + i}
-                  className={`${size} rounded-2xl border border-white/70 bg-white/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] backdrop-blur-md`}
-                  style={{ backgroundImage: "linear-gradient(160deg, rgba(255,255,255,0.72), rgba(170,230,190,0.28))" }}
+                  className={`${size} rounded-2xl border border-white/80 bg-white/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-md`}
+                  style={{ backgroundImage: "linear-gradient(160deg, rgba(255,255,255,0.78), rgba(168,228,188,0.34))" }}
                 />
               ))}
             </div>
+            <RiseAccent />
           </div>
 
-          <div className="relative max-w-xl">
+          <div className="relative max-w-xl sm:pr-[240px]">
             <span className="inline-flex items-center rounded-full bg-rise-soft px-3 py-1 text-[12px] font-semibold text-[#0e7a53] ring-1 ring-inset ring-rise/20">For students</span>
             <h2 className="mt-4 text-balance text-[32px] font-semibold leading-[1.05] tracking-[-0.045em] text-ink sm:text-[44px]">
               Get hired on proof, <span className="font-serif font-normal italic text-[#0e7a53]">not just your CV.</span>
@@ -166,15 +196,17 @@ export function StudentsTeaser() {
             </div>
           </ol>
 
+          <div className="relative z-10 mt-8 flex justify-center">
           <Link
             href="/student/login"
-            className="rc-job-cta relative z-10 mt-8 inline-flex h-[52px] items-center rounded-full bg-[linear-gradient(180deg,rgba(255,255,255,0.82),rgba(223,245,232,0.95))] pl-[58px] pr-[22px] text-[14.5px] font-semibold text-[#0c3d2c] shadow-[0_0_0_1px_rgba(18,138,86,0.28),0_12px_32px_-18px_rgba(34,176,125,0.85)] transition-[padding,box-shadow] duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#128a56]"
+            className="rc-job-cta relative inline-flex h-[52px] items-center rounded-full pl-[58px] pr-[22px] text-[14.5px] font-semibold text-[#0c3d2c] transition-[padding,box-shadow] duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#128a56]"
           >
             <span className="rc-knob absolute left-[5px] top-[5px] grid size-[42px] place-items-center rounded-full bg-white/55 shadow-[inset_0_1px_0_#fff,0_4px_12px_rgba(16,120,70,0.25)] ring-1 ring-white/80 backdrop-blur-md transition-[left,box-shadow] duration-300 [background-image:radial-gradient(rgba(18,138,86,0.28)_0.6px,transparent_0.7px)] [background-size:5px_5px]">
               <AgentAvatar agent="rise" size="sm" />
             </span>
             I&apos;m looking for a job
           </Link>
+          </div>
         </div>
       </div>
     </section>
