@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
+import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion";
+import { revealProps } from "@/components/common/reveal";
 import { ArrowRight, Columns3, PlayCircle, Scale, ShieldCheck, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Mascot } from "@/components/crew/mascot";
@@ -96,6 +97,7 @@ function FloatCard({
 }
 
 export function Hero() {
+  const reduce = useReducedMotion();
   const mxRaw = useMotionValue(0);
   const myRaw = useMotionValue(0);
   const mx = useSpring(mxRaw, { stiffness: 60, damping: 18 });
@@ -241,10 +243,7 @@ export function Hero() {
 
       {/* product facts, not fake metrics */}
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.6, ease }}
+        {...revealProps(reduce, 0, { y: 12 })}
         className="mx-auto mt-6 max-w-[1100px] px-3 sm:px-8"
       >
         <div className="grid grid-cols-2 overflow-hidden rounded-3xl border border-line bg-white shadow-soft md:grid-cols-4 [&>*:nth-child(-n+2)]:max-md:border-b [&>*:nth-child(odd)]:max-md:border-r md:[&>*+*]:border-l">

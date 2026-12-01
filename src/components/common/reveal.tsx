@@ -1,6 +1,18 @@
 "use client";
 
-import { motion, type HTMLMotionProps } from "framer-motion";
+import { motion, useReducedMotion, type HTMLMotionProps } from "framer-motion";
+
+/** Stay at full opacity. The slide runs only when the block is on screen, and never if motion is reduced or the observer does not fire. */
+export function revealProps(reduce: boolean | null, delay = 0, shift: { x?: number; y?: number } = {}) {
+  const x = shift.x ?? 0;
+  const y = shift.y ?? 0;
+  return {
+    initial: reduce ? (false as const) : { opacity: 1, x, y },
+    whileInView: { opacity: 1, x: 0, y: 0 },
+    viewport: { once: true as const, amount: 0.15 },
+    transition: reduce ? { duration: 0 } : { duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] as const },
+  };
+}
 
 export function Reveal({
   delay = 0,
@@ -9,15 +21,9 @@ export function Reveal({
   className,
   ...rest
 }: HTMLMotionProps<"div"> & { delay?: number; y?: number }) {
+  const reduce = useReducedMotion();
   return (
-    <motion.div
-      initial={{ opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-80px" }}
-      transition={{ duration: 0.7, delay, ease: [0.22, 1, 0.36, 1] }}
-      className={className}
-      {...rest}
-    >
+    <motion.div {...revealProps(reduce, delay, { y })} className={className} {...rest}>
       {children}
     </motion.div>
   );

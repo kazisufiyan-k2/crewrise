@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { Check } from "lucide-react";
 import { Mascot } from "@/components/crew/mascot";
 import { AgentPill } from "@/components/crew/agent-pill";
-import { SectionTitle } from "@/components/common/reveal";
+import { revealProps, SectionTitle } from "@/components/common/reveal";
 import { AGENTS, CREW } from "@/lib/agents";
 import type { AgentId, AgentMood } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -16,13 +16,11 @@ const restMood: Record<AgentId, AgentMood> = { captain: "idle", scout: "working"
 function CrewCard({ id, i }: { id: AgentId; i: number }) {
   const a = AGENTS[id];
   const [hover, setHover] = useState(false);
+  const reduce = useReducedMotion();
   return (
     <motion.article
       id={id}
-      initial={{ opacity: 0, y: 40 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-60px" }}
-      transition={{ duration: 0.7, delay: i * 0.1, ease: [0.22, 1, 0.36, 1] }}
+      {...revealProps(reduce, i * 0.1, { y: 16 })}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       className="group relative flex flex-col overflow-hidden rounded-[28px] border border-line bg-white shadow-soft transition-shadow duration-300 hover:shadow-float"

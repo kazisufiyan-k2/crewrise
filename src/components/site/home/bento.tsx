@@ -1,12 +1,12 @@
 "use client";
 
 import { Check, CircleHelp, Minus, X } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { AgentAvatar } from "@/components/crew/agent-avatar";
 import { MatchRing, MatchPill } from "@/components/common/match-ring";
 import { PersonAvatar } from "@/components/common/person-avatar";
 import { OlostepBadge, CrustdataBadge } from "@/components/common/source-badges";
-import { Reveal, SectionTitle } from "@/components/common/reveal";
+import { revealProps, Reveal, SectionTitle } from "@/components/common/reveal";
 import { AgentPill } from "@/components/crew/agent-pill";
 
 function Tile({ title, sub, children, className = "", delay = 0 }: { title: string; sub: string; children: React.ReactNode; className?: string; delay?: number }) {
@@ -22,6 +22,7 @@ function Tile({ title, sub, children, className = "", delay = 0 }: { title: stri
 }
 
 export function Bento() {
+  const reduce = useReducedMotion();
   return (
     <section className="py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
@@ -54,10 +55,7 @@ export function Bento() {
                 ].map((c, i) => (
                   <motion.div
                     key={c.n}
-                    initial={{ opacity: 0, x: 12 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: 0.2 + i * 0.1 }}
+                    {...revealProps(reduce, 0.2 + i * 0.1, { x: 12 })}
                     className="flex items-center justify-between border-t border-line py-2 first:border-0"
                   >
                     <span className="flex items-center gap-2 text-[12.5px] font-medium text-ink">
@@ -114,10 +112,7 @@ export function Bento() {
                   {Array.from({ length: col.n }).map((_, k) => (
                     <motion.div
                       key={k}
-                      initial={{ opacity: 0, y: 8 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: 0.15 + ci * 0.08 + k * 0.05 }}
+                      {...revealProps(reduce, 0.15 + ci * 0.08 + k * 0.05, { y: 8 })}
                       className="mb-1.5 rounded-lg border border-line bg-white p-1.5 shadow-soft"
                     >
                       <div className="h-1.5 w-3/4 rounded-full bg-ink/10" />
