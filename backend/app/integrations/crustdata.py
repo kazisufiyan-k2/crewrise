@@ -83,10 +83,67 @@ def _slug(name: str, person_id: Any) -> str:
     return base
 
 
+def _http_url(value: Any) -> str | None:
+    if isinstance(value, str) and value.startswith("http"):
+        return value
+    if isinstance(value, dict):
+        raw = value.get("url") or value.get("link") or value.get("value")
+        if isinstance(raw, str) and raw.startswith("http"):
+            return raw
+    return None
+
+
+def _links(profile: dict[str, Any]) -> dict[str, str | None]:
+    """Pull public profile URLs. LinkedIn comes from Crustdata when the payload has it."""
+    basic = profile.get("basic_profile") or {}
+    social = profile.get("social_handles") or basic.get("social_handles") or {}
+    bag: dict[str, str] = {}
+    if isinstance(social, dict):
+        for key, value in social.items():
+            url = _http_url(value)
+            if url:
+                bag[str(key).lower()] = url
+    elif isinstance(social, list):
+        for item in social:
+            if not isinstance(item, dict):
+                continue
+            kind = str(item.get("type") or item.get("network") or item.get("platform") or "").lower()
+            url = _http_url(item.get("url") or item.get("link") or item)
+            if kind and url:
+                bag[kind] = url
+
+    def pick(*keys: str) -> str | None:
+        for key in keys:
+            found = _http_url(profile.get(key)) or _http_url(basic.get(key)) or bag.get(key)
+            if found:
+                return found
+        return None
+
+    email = None
+    emails = profile.get("emails") or basic.get("emails") or profile.get("email")
+    if isinstance(emails, str):
+        email = emails
+    elif isinstance(emails, list) and emails:
+        first = emails[0]
+        email = first if isinstance(first, str) else (first.get("email") if isinstance(first, dict) else None)
+    return {
+        "github": pick("github", "github_url"),
+        "linkedin": pick(
+            "linkedin",
+            "linkedin_url",
+            "linkedin_profile_url",
+            "flagship_profile_url",
+            "linkedin_flagship_url",
+        ),
+        "email": email if isinstance(email, str) and "@" in email else None,
+    }
+
+
 def profile_to_candidate(profile: dict[str, Any], job_id: str, match: int) -> Candidate:
     name = _name(profile)
     pid = profile.get("crustdata_person_id") or profile.get("id")
     skills = _skills(profile)
+    links = _links(profile)
     return Candidate(
         id=_slug(name, pid),
         name=name,
@@ -107,6 +164,9 @@ def profile_to_candidate(profile: dict[str, Any], job_id: str, match: int) -> Ca
         hue=(hash(name) % 320),
         job_id=job_id,
         data_source="live",
+        github=links["github"],
+        linkedin=links["linkedin"],
+        email=links["email"],
     )
 
 

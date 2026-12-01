@@ -18,6 +18,10 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setenv("SUPABASE_URL", "")
     monkeypatch.setenv("SUPABASE_SERVICE_KEY", "")
     monkeypatch.setenv("FRONTEND_ORIGIN", "http://localhost:3000")
+    monkeypatch.setenv("RESEND_API_KEY", "")
+    monkeypatch.setenv("RESEND_FROM", "RiseCrew <onboarding@resend.dev>")
+    monkeypatch.setenv("APP_BASE_URL", "http://localhost:3000")
+    monkeypatch.setenv("DISABLE_SCHEDULER", "1")
 
     import app.config as config
     import app.db.store as store

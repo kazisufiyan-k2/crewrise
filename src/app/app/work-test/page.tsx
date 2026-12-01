@@ -17,7 +17,8 @@ import { Pill } from "@/components/common/status";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FlowBar } from "@/components/hire/flow-bar";
 import { Clock } from "@/components/hire/ago";
-import { useCurrentRun, useHydrated } from "@/hooks/use-hire";
+import { useCurrentRun, useHire, useHydrated } from "@/hooks/use-hire";
+import { assignmentFor } from "@/lib/hire/closing";
 import { editTest, formatTest, sendTest, setNotes, togglePick } from "@/lib/hire/store";
 import { PASS_MARK } from "@/lib/hire/templates";
 import type { HireRun, Recipient } from "@/lib/hire/types";
@@ -75,9 +76,13 @@ function WorkTest() {
 }
 
 function WorkTestFlow({ run }: { run: HireRun }) {
+  const hire = useHire();
   const [confirm, setConfirm] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
-  const step = innerStep(run);
+  const reached = innerStep(run);
+  const [nav, setNav] = useState<{ phase: string; view: number } | null>(null);
+  const step = nav && nav.phase === run.phase ? nav.view : reached;
+  const setView = (view: number) => setNav({ phase: run.phase, view });
   const task = run.test.task;
   const p = run.phase;
   const recips = run.test.recipients;
@@ -97,7 +102,7 @@ function WorkTestFlow({ run }: { run: HireRun }) {
 
       <ol className="mt-6 grid grid-cols-4 gap-2 rounded-2xl border border-line bg-white p-2 shadow-soft" aria-label="Work test steps" data-testid="wt-steps">
         {INNER.map((s, i) => {
-          const done = i < step;
+          const done = i < reached && i !== step;
           const now = i === step;
           return (
             <li key={s.t} className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5", now && "bg-cream")}>
@@ -112,11 +117,29 @@ function WorkTestFlow({ run }: { run: HireRun }) {
           );
         })}
       </ol>
+      <div className="mt-3 flex items-center justify-between">
+        <button type="button" className={btn.secondary} disabled={step === 0} onClick={() => setView(Math.max(0, step - 1))}>
+          Back
+        </button>
+        <button
+          type="button"
+          className={btn.primary}
+          disabled={step >= 3 || (step === 0 && (!run.test.notes.trim() || p === "test-formatting")) || (step === 2 && p === "test-ready" && !run.test.picked.length)}
+          onClick={() => {
+            if (step === 0) return formatTest(run.id);
+            if (step === 1) return setView(2);
+            if (step === 2 && p === "test-ready") return setConfirm(true);
+            setView(Math.min(3, step + 1));
+          }}
+        >
+          Next
+        </button>
+      </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="min-w-0 space-y-5">
           {/* notes */}
-          {(editable || p === "test-formatting") && (
+          {step === 0 && (
             <Card className="p-6">
               <div className="flex items-center gap-2.5">
                 <span className="grid size-9 place-items-center rounded-xl bg-cream">
@@ -149,7 +172,7 @@ function WorkTestFlow({ run }: { run: HireRun }) {
             </Card>
           )}
 
-          {p === "test-formatting" && (
+          {step === 1 && p === "test-formatting" && (
             <Card className="flex items-center gap-5 p-6">
               <Mascot agent="scout" mood="working" size={84} shadow={false} />
               <div className="flex-1 space-y-2">
@@ -161,7 +184,7 @@ function WorkTestFlow({ run }: { run: HireRun }) {
           )}
 
           {/* formatted task */}
-          {task && p !== "test-formatting" && (
+          {task && step >= 1 && p !== "test-formatting" && (
             <Card className="overflow-hidden" data-testid="wt-task">
               <div className="border-b border-line bg-gradient-to-br from-scout-soft via-white to-white p-6">
                 <div className="flex items-start justify-between gap-3">
@@ -176,7 +199,7 @@ function WorkTestFlow({ run }: { run: HireRun }) {
                   </span>
                 </div>
               </div>
-              {p === "test-ready" ? (
+              {step <= 2 ? (
                 <div className="grid gap-6 p-6 md:grid-cols-2">
                   <Block icon={<Target className="size-4" />} title="Goal">
                     <p className="text-[13.5px] leading-relaxed text-ink-2">{task.goal}</p>
@@ -219,7 +242,7 @@ function WorkTestFlow({ run }: { run: HireRun }) {
           )}
 
           {/* results */}
-          {(p === "test-out" || recips.length > 0) && p !== "test-ready" && (
+          {step >= 3 && recips.length > 0 && (
             <AnimatePresence mode="wait">
               {shown?.grade ? (
                 <motion.div key={shown.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
@@ -282,7 +305,8 @@ function WorkTestFlow({ run }: { run: HireRun }) {
                     </li>
                   );
                 }
-                return <RecipientRow key={c.id} r={r} name={c.name} initials={c.initials} hue={c.hue} active={shown?.id === c.id} onClick={() => setSel(c.id)} />;
+                const token = assignmentFor(c.id, hire)?.token;
+                return <RecipientRow key={c.id} r={r} name={c.name} initials={c.initials} hue={c.hue} active={shown?.id === c.id} onClick={() => setSel(c.id)} token={token} />;
               })}
             </ul>
             {p === "test-ready" && (
@@ -307,7 +331,7 @@ function WorkTestFlow({ run }: { run: HireRun }) {
         open={confirm}
         onOpenChange={setConfirm}
         title={`Send the work test to ${run.test.picked.length} candidate${run.test.picked.length === 1 ? "" : "s"}?`}
-        description={`Each person gets "${task?.title ?? "the task"}" by email with a ${task?.time ?? "2 hour"} limit. Proof grades every answer blind.`}
+        description={`Each person gets "${task?.title ?? "the task"}" with a 2 day deadline and a submit link. If Resend is not configured, you get an email preview instead. Proof reviews the repo after they submit.`}
         confirmLabel="Yes, send work test"
         onConfirm={() => sendTest(run.id)}
         details={
@@ -331,7 +355,7 @@ function WorkTestFlow({ run }: { run: HireRun }) {
 
 const STATUS_TONE = { sent: "gray", submitted: "brand", grading: "proof", graded: "green" } as const;
 
-function RecipientRow({ r, name, initials, hue, active, onClick }: { r: Recipient; name: string; initials: string; hue: number; active: boolean; onClick: () => void }) {
+function RecipientRow({ r, name, initials, hue, active, onClick, token }: { r: Recipient; name: string; initials: string; hue: number; active: boolean; onClick: () => void; token?: string }) {
   const steps: { k: Recipient["status"]; label: string }[] = [
     { k: "sent", label: "Sent" },
     { k: "submitted", label: "Submitted" },
@@ -347,7 +371,7 @@ function RecipientRow({ r, name, initials, hue, active, onClick }: { r: Recipien
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13.5px] font-medium text-ink">{name}</span>
             <span className="block truncate text-[11.5px] text-subtle">
-              {r.status === "sent" && "Waiting for the answer"}
+              {r.status === "sent" && (token ? `Waiting · /submit/${token}` : "Waiting for the answer")}
               {r.status === "submitted" && `Submitted · took ${r.timeTaken}`}
               {r.status === "grading" && "Proof is grading"}
               {r.status === "graded" && `Graded · took ${r.timeTaken}`}
@@ -432,6 +456,23 @@ function GradeCard({ run, r }: { run: HireRun; r: Recipient }) {
           <ReasonList reasons={g.reasons} />
         </div>
         <div>
+          {r.review && (
+            <div className="mb-4 space-y-2 text-[13px] text-ink-2">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-subtle">Proof on this submission</p>
+              <p>{r.review.summary}</p>
+              <p><b className="text-ink">Right. </b>{r.review.right.join(" · ")}</p>
+              <p><b className="text-ink">Missing. </b>{r.review.missing.join(" · ")}</p>
+              <p><b className="text-ink">Code. </b>{r.review.issues.join(" · ")}</p>
+              <ol className="list-decimal space-y-1 pl-4">
+                {r.review.questions.map((q) => (
+                  <li key={q.q}>
+                    {q.q}
+                    <span className="block text-[12px] text-subtle">Why we ask this. {q.why}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
           <p className="mb-3 text-[12px] font-semibold uppercase tracking-[0.12em] text-subtle">Their answer</p>
           <div className="flex flex-wrap gap-2">
             {(r.files ?? []).map((f) => (

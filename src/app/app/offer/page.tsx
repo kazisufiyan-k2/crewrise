@@ -19,6 +19,8 @@ import { ConfirmAction } from "@/components/common/confirm-action";
 import { FlowBar } from "@/components/hire/flow-bar";
 import { useCurrentRun, useHydrated } from "@/hooks/use-hire";
 import { approveOffer, candidateById, updateOffer } from "@/lib/hire/store";
+import { captainSummary, confirmJoined, sendOffer } from "@/lib/hire/closing";
+import { useHire } from "@/hooks/use-hire";
 import type { HireRun } from "@/lib/hire/types";
 
 export default function OfferPage() {
@@ -63,6 +65,8 @@ function OfferFlow({ run }: { run: HireRun }) {
   const rec = run.test.recipients.find((r) => r.id === c.id);
   const v = run.verify[c.id];
   const editable = run.phase === "offer-review";
+  const summary = captainSummary(offer.candidateId);
+  const company = useHire().company;
 
   return (
     <div className="mx-auto max-w-[1100px] px-4 py-6 sm:px-8">
@@ -75,6 +79,22 @@ function OfferFlow({ run }: { run: HireRun }) {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="space-y-5">
+          <Card className="p-6" data-testid="captain-summary">
+            <CardHeader
+              title={
+                <span className="flex items-center gap-2">
+                  <AgentAvatar agent="captain" size="xs" /> Captain&apos;s summary
+                </span>
+              }
+              sub={`Rank ${summary.rank} of ${summary.total} · test ${summary.score}% · ${summary.recommendation}`}
+            />
+            <p className="px-5 pb-5 text-[13.5px] leading-relaxed text-ink-2">{summary.text}</p>
+            <div className="grid gap-2 border-t border-line px-5 py-4 text-[12.5px] text-ink-2 sm:grid-cols-2">
+              <p><b className="text-ink">Technical. </b>{summary.tech}</p>
+              <p><b className="text-ink">HR. </b>{summary.hr}</p>
+            </div>
+          </Card>
+
           <Card className="p-6" data-testid="offer-candidate">
             <div className="flex flex-wrap items-center gap-4">
               <PersonAvatar initials={c.initials} hue={c.hue} size={52} />
@@ -89,7 +109,7 @@ function OfferFlow({ run }: { run: HireRun }) {
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
               <Stat label="Work test" value={rec?.grade ? `${rec.grade.score}%` : "–"} sub="Graded blind by Proof" />
               <Stat label="Claims verified" value={v ? `${v.verified} of ${v.total}` : "–"} sub="Checked with Olostep" />
-              <Stat label="Stage" value="Interview" sub="Moved by you" />
+              <Stat label="Captain" value={summary.recommendation} sub={`Rank ${summary.rank} of ${summary.total}`} />
             </div>
             <div className="mt-5 border-t border-line pt-5">
               <p className="mb-3 text-[12px] font-semibold uppercase tracking-[0.12em] text-subtle">Why {c.name.split(" ")[0]}</p>
@@ -132,7 +152,19 @@ function OfferFlow({ run }: { run: HireRun }) {
                     </button>
                   }
                 />
+                {company.logo && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={company.logo} alt="" className="m-5 mb-0 h-12 w-12 rounded-xl border border-line object-contain" />
+                )}
                 <pre className="m-5 whitespace-pre-wrap rounded-2xl bg-cream/60 p-5 font-sans text-[13.5px] leading-relaxed text-ink-2">{offer.letter}</pre>
+                <div className="flex flex-wrap gap-2 px-5 pb-5">
+                  <button type="button" className={btn.primary} onClick={() => sendOffer(run.id)} data-testid="send-offer">
+                    Send offer
+                  </button>
+                  <button type="button" className={btn.secondary} disabled={!offer.sentAt} onClick={() => confirmJoined(c.id, run.id)} data-testid="confirm-joined">
+                    Confirm joined
+                  </button>
+                </div>
               </Card>
             </motion.div>
           )}

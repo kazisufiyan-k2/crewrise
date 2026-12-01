@@ -100,6 +100,117 @@ export const getBoard = () => request<Candidate[]>("/board", () => mock.CANDIDAT
 export const moveCandidate = (candidateId: string, stage: BoardStage) =>
   request<{ ok: true }>("/board/move", () => ({ ok: true }), post({ candidateId, stage }));
 
+export interface EmailPreview {
+  to: string;
+  subject: string;
+  body: string;
+  kind: string;
+  sent: boolean;
+  token?: string | null;
+  candidateId?: string | null;
+}
+
+export interface CompanyProfile {
+  name: string;
+  logo: string;
+  address: string;
+  hrName: string;
+}
+
+export const sendWorkTests = (body: {
+  role: string;
+  task: WorkTask;
+  candidates: { id: string; name: string; email?: string }[];
+  jobId?: string;
+  hours?: number;
+}) =>
+  request<{ previews: EmailPreview[]; deadlineAt: string }>(
+    "/hiring/tests/send",
+    () => ({ previews: [], deadlineAt: new Date().toISOString() }),
+    post(body),
+  );
+
+export const fetchPublicTest = (token: string) =>
+  request<Record<string, unknown>>(`/public/tests/${token}`, () => {
+    throw new Error("demo");
+  });
+
+export const submitPublicTest = (token: string, body: { repoUrl: string; docName: string; docText: string }) =>
+  request<{ ok: true; status: string }>(`/public/tests/${token}/submit`, () => ({ ok: true, status: "submitted" }), post(body));
+
+export const reviewSubmission = (body: { candidateId?: string; token?: string }) =>
+  request<Record<string, unknown>>("/hiring/review", () => {
+    throw new Error("demo");
+  }, post(body));
+
+export const scheduleRoundApi = (body: {
+  candidateId: string;
+  kind: "technical" | "hr";
+  date: string;
+  time: string;
+  meetUrl: string;
+  name: string;
+  role: string;
+  email?: string;
+}) => request<{ preview: EmailPreview; round: Record<string, unknown> }>("/hiring/rounds", () => {
+  throw new Error("demo");
+}, post(body));
+
+export const markRoundApi = (body: { candidateId: string; kind: "technical" | "hr"; result: "pass" | "fail"; note: string }) =>
+  request<Record<string, unknown>>("/hiring/rounds/result", () => ({ ok: true }), post(body));
+
+export const sendOfferApi = (body: { candidateId: string; name: string; email?: string; role: string; letter: string }) =>
+  request<{ preview: EmailPreview }>("/hiring/offer/send", () => {
+    throw new Error("demo");
+  }, post(body));
+
+export const markJoinedApi = (candidateId: string) =>
+  request<{ ok: true }>("/hiring/joined", () => ({ ok: true }), post({ candidateId }));
+
+export const saveCompanyApi = (body: CompanyProfile) => request<CompanyProfile>("/company", () => body, { method: "PUT", body: JSON.stringify(body) });
+
+export const saveContactApi = (id: string, body: { email?: string; whatsapp?: string; github?: string; linkedin?: string; cv?: string }) =>
+  request<Candidate>(`/candidates/${id}/contact`, () => {
+    throw new Error("demo");
+  }, post(body));
+
+export interface HiringInbox {
+  company: CompanyProfile;
+  assignments: {
+    token: string;
+    candidateId: string;
+    name: string;
+    role: string;
+    status: string;
+    deadlineAt?: string;
+    reminderAt?: string | null;
+    reminderLabel?: string;
+    overdue?: boolean;
+    repoUrl?: string;
+    docName?: string;
+    review?: import("./types").ProjectReview | null;
+    task?: WorkTask;
+  }[];
+  rounds: {
+    id: string;
+    candidateId: string;
+    kind: "technical" | "hr";
+    whenText: string;
+    meetUrl: string;
+    result?: "pass" | "fail" | null;
+    note?: string;
+  }[];
+  notices: { id: string; title: string; body: string; href: string; at: string }[];
+}
+
+export const getInbox = () =>
+  request<HiringInbox>("/hiring/inbox", () => ({
+    company: { name: "Demo Co.", logo: "", address: "", hrName: "" },
+    assignments: [],
+    rounds: [],
+    notices: [],
+  }));
+
 /* Candidate profile */
 export const getCandidate = (id: string) =>
   request<Candidate | null>(`/candidates/${id}`, () => mock.getCandidate(id) ?? null);

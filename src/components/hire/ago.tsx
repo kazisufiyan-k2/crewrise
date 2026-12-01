@@ -1,6 +1,9 @@
 "use client";
 
 import { useHydrated, useNow } from "@/hooks/use-hire";
+import { clockText } from "@/lib/hire/clock";
+
+export { clockText };
 
 export function agoText(at: number, now: number) {
   const s = Math.max(0, Math.round((now - at) / 1000));
@@ -12,8 +15,6 @@ export function agoText(at: number, now: number) {
   const d = Math.round(h / 24);
   return d === 1 ? "Yesterday" : `${d} days ago`;
 }
-
-export const clockText = (at: number) => new Date(at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false });
 
 /** Relative time ("8 min ago"). Renders nothing on the server so hydration never mismatches. */
 export function Ago({ at, className }: { at: number; className?: string }) {

@@ -22,6 +22,8 @@ flowchart TD
   Rise --> LLM
   Graph -->|interrupt / resume| Owner
   API --> DB[(Supabase Postgres or SQLite)]
+  API --> Mail[Resend or in-app preview]
+  API --> GitHub[Public GitHub API]
   Graph --> Events[Event bus]
   Events -->|SSE /events/stream| Office[AI Office + workspace]
 ```
@@ -45,6 +47,9 @@ Every integration is a real HTTP adapter. If a key is missing, or the vendor cal
 | Scout candidate search | `CRUSTDATA_API_KEY` works against `POST https://api.crustdata.com/person/search` | Seeded Surat accountant shortlist, clearly marked demo |
 | Proof claim evidence | `OLOSTEP_API_KEY` works against `/v1/searches` and `/v1/scrapes` | Labelled example portfolio pages |
 | Persistence | `SUPABASE_URL` + `SUPABASE_SERVICE_KEY` | Local SQLite file (`SQLITE_PATH`) |
+| Work-test email | `RESEND_API_KEY` and `RESEND_FROM` | In-app preview. The submit link still works |
+| Proof's repo review | Public GitHub API (no token) plus Gemini or Groq | Offline reviewer if the model or the repo read fails |
+| Reminder | Always on while the API process is running. 5 hours before the deadline, once | Logged as a preview when Resend is unset |
 | Approvals and activity | Always real: LangGraph interrupt + resume, SSE event stream, activity rows in the database | — |
 
 The seeded `acc-surat` opening and its candidates are demo data so the app has something to show before the first live run. A new run from Home creates a **new** job id and goes through the real graph.
@@ -97,6 +102,9 @@ None of these are required to start the API. Add them when you want that part to
 | `OLOSTEP_API_KEY` | Live page search/scrape for Proof | [Olostep](https://www.olostep.com) dashboard, docs at [docs.olostep.com](https://docs.olostep.com). Homingo credit code: `HMNG5KL`. |
 | `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` | Postgres persistence | Free project at [supabase.com](https://supabase.com). Run `supabase/schema.sql` in the SQL editor. Use the service role key only on the server. |
 | `FRONTEND_ORIGIN` | CORS allow list | `http://localhost:3000` locally. Add your Vercel URL in production, comma-separated. |
+| `APP_BASE_URL` | Origin written into submit and reminder links | `http://localhost:3000` locally. |
+| `RESEND_API_KEY` | Send work-test, reminder, round and offer email | [Resend](https://resend.com) free tier. Empty keeps an in-app preview. |
+| `RESEND_FROM` | From address Resend will accept | Their free onboarding sender is the usual local value. |
 
 Leave `SUPABASE_*` empty to keep using SQLite. That is enough for the demo and for local judging.
 
@@ -113,6 +121,11 @@ These match `src/lib/api.ts` in the frontend:
 - `GET /office`
 - `POST /student/match`, `POST /student/rewrite` (send already-parsed text; the browser still reads PDF/DOCX)
 - `GET /events`, `GET /events/stream` (SSE)
+- `POST /hiring/tests/send`, `GET /public/tests/{token}`, `POST /public/tests/{token}/submit`
+- `POST /hiring/review`, `POST /hiring/reminders/run`
+- `POST /hiring/rounds`, `POST /hiring/rounds/result`
+- `GET /company`, `PUT /company`, `POST /candidates/{id}/contact`
+- `POST /hiring/offer/send`, `POST /hiring/joined`, `GET /hiring/inbox`
 - `GET /agents`, `POST /agents/{name}/run`, `POST /agents/hiring/resume`
 
 ## Deploy

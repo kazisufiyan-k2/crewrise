@@ -1,0 +1,15 @@
+# 3-minute demo path
+
+Use **demo mode** (leave `NEXT_PUBLIC_API_URL` empty) or the API on port 8000. Both follow the same clicks. No Resend key is required: the email preview is the thing to show.
+
+Company on the board can stay as Demo Co., or open **Company** once and set the name, address and HR name. That text is what the emails and the offer letter use.
+
+1. **Home.** Type a one-line hire, for example "AI engineer in Bengaluru, Python and RAG". Send it. Approve Captain's plan. Wait until the shortlist is on the workspace. Point at the questions tab: each question has one line, "Why we ask this".
+2. **Work test.** Next through the steps with Back and Next. On the send step, pick one person (use someone you can see a contact for, such as Ananya if she is on the shortlist, or Add contact on their profile first). Confirm send. The email preview shows the task, a deadline two days out, and `/submit/<token>`.
+3. **Submit page.** Open that link. It is a public page, not the admin app. Paste a public GitHub repo URL and upload a short PDF or Word file. Submit. Go back to the app: the bell and the "What next" popup say they submitted.
+4. **Hiring Board.** The card is in **Submitted**. Open it and run **AI review**. Proof's note lists what is right, what is missing, code issues, a score and 10 questions. The popup says to schedule the technical round when they passed. A seeded card (Kabir) already shows "Reminder sent …" and another (Samir) shows **Overdue**, if you want that beat without waiting five hours.
+5. **Technical round.** Schedule with a date, time and a Meet link. The email preview includes the link. Mark **Pass** and add a one-line note. The popup points at the HR round.
+6. **HR round.** Schedule, then **Pass** with a note. Open Captain's summary (rank, test score, both notes, recommendation).
+7. **Offer.** Approve the draft so Captain writes the letter with the company name and HR name. **Send offer** (preview again). **Confirm joined**. The card sits in **Joined**.
+
+WhatsApp, if a number is saved, is a `wa.me` link with the text filled in. LinkedIn is only the profile URL. Do not promise a paid WhatsApp or LinkedIn API.

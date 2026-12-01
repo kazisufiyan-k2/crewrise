@@ -43,6 +43,12 @@ def _c(
     parts = name.split()
     initials = (parts[0][0] + parts[-1][0]).upper() if parts else "?"
     tl = timeline if isinstance(timeline, list) else _tl(parts[0], ev_source, timeline)
+    github = next((e.url for e in evidence if "github.com" in e.url), None)
+    linkedin = next((e.url for e in evidence if "linkedin.com" in e.url), None)
+    cv = next((e.url for e in evidence if e.url not in {github, linkedin}), None)
+    email = None
+    if github or linkedin:
+        email = f"{id.replace('-', '.')}@example.com"
     return Candidate(
         id=id,
         name=name,
@@ -64,6 +70,10 @@ def _c(
         hue=hue,
         job_id=job_id,
         data_source="demo",
+        github=github,
+        linkedin=linkedin,
+        cv=cv,
+        email=email,
     )
 
 

@@ -221,6 +221,87 @@ Submission notes:
     return data, source
 
 
+def review_project(
+    *,
+    task_title: str = "",
+    rubric: list[str] | None = None,
+    readme: str = "",
+    tree: list[str] | None = None,
+    files: list[dict[str, str]] | None = None,
+    doc_text: str = "",
+    repo_url: str = "",
+    repo_error: str = "",
+) -> tuple[dict[str, Any], Source]:
+    packed = {
+        "task_title": task_title,
+        "rubric": rubric or [],
+        "readme": (readme or "")[:6000],
+        "tree": (tree or [])[:80],
+        "files": [{"path": f.get("path", ""), "text": (f.get("text") or "")[:2500]} for f in (files or [])[:6]],
+        "doc_text": (doc_text or "")[:6000],
+        "repo_url": repo_url,
+        "repo_error": repo_error,
+    }
+
+    def fb() -> dict[str, Any]:
+        return offline.review_project(
+            task_title=task_title,
+            rubric=list(rubric or []),
+            readme=readme,
+            tree=list(tree or []),
+            files=list(files or []),
+            doc_text=doc_text,
+            repo_url=repo_url,
+            repo_error=repo_error,
+        )
+
+    instruction = f"""You are Proof, a verifier. Review this work-test submission.
+Use only the README, file tree, file text and the uploaded write-up. Do not invent files.
+Return JSON:
+{{
+  "score": 0-100,
+  "right": ["what matches the task"],
+  "missing": ["what is wrong or missing"],
+  "issues": ["code issues, or one line if none"],
+  "questions": [{{"q": "interview question about THIS project", "why": "one line on why we ask"}}],
+  "summary": "one sentence for the hiring manager"
+}}
+questions must contain exactly 10 items.
+Submission:
+{json.dumps(packed)[:12000]}
+"""
+    data, source = complete_json(instruction, fallback=fb)
+    if not isinstance(data, dict):
+        data, source = fb(), "demo"
+    base = fb()
+    data.setdefault("score", base["score"])
+    data.setdefault("right", base["right"])
+    data.setdefault("missing", base["missing"])
+    data.setdefault("issues", base["issues"])
+    data.setdefault("summary", base["summary"])
+    questions = data.get("questions") if isinstance(data.get("questions"), list) else []
+    clean = []
+    for item in questions:
+        if isinstance(item, dict) and item.get("q"):
+            clean.append({"q": str(item["q"]), "why": str(item.get("why") or "Based on this submission.")})
+        elif isinstance(item, str) and item.strip():
+            clean.append({"q": item.strip(), "why": "Based on this submission."})
+    if len(clean) < 10:
+        seen = {q["q"] for q in clean}
+        for item in base["questions"]:
+            if item["q"] not in seen:
+                clean.append(item)
+            if len(clean) >= 10:
+                break
+    data["questions"] = clean[:10]
+    try:
+        data["score"] = max(0, min(100, int(data["score"])))
+    except (TypeError, ValueError):
+        data["score"] = base["score"]
+    data["source"] = source
+    return data, source
+
+
 def judge_claim(claim: str, evidence_text: str, url: str) -> tuple[dict[str, Any], Source]:
     instruction = f"""You are Proof. Decide if this resume claim is supported by the public page text.
 Return JSON: {{"status": "verified"|"unclear"|"false", "evidence": "one or two sentences the owner can read", "facts": ["short fact", "..."]}}

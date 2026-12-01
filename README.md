@@ -72,10 +72,19 @@ Code lives in `src/lib/student` (`skills.ts`, `resume.ts`, `analyze.ts`, `rewrit
 - **Openings**: open positions as 3D folder cards, create opening dialog
 - **Hiring workspace**: agent chat on the left with live thinking states, work panel on the right (Skills checklist, Candidates, Screening questions, Activity log) and a sticky **Owner approval needed** bar with Approve, Edit and Reject
 - **Work test**: your rough notes become a clear task (Goal, Steps, Deliverable, Time, Rubric), then Proof grades a submission with a match % ring, checks and reasons
-- **Hiring Board**: drag and drop board (Sourced, Work test, Verified, Interview, Offer). Moving to Offer asks for confirmation
-- **Candidate profile**: claim check table (verified, unclear, false), portfolio evidence **Checked with Olostep**, blind fair score with a blind view toggle, work test result, timeline
+- **Hiring Board**: drag and drop board with columns Sourced, Test sent, Submitted, AI reviewed, Technical round, HR round, Offer, Joined. Cards show GitHub, LinkedIn and CV icons, plus "Reminder sent 7:10 PM" or "Overdue". Schedule, pass/fail, AI review and the offer live here
+- **Candidate profile**: claim check table (verified, unclear, false), portfolio evidence **Checked with Olostep**, separate GitHub, LinkedIn and CV links (LinkedIn uses the Crustdata URL when that search returned one), a contact box for email and WhatsApp, blind fair score with a blind view toggle, work test result, timeline. WhatsApp is a `wa.me` link only. LinkedIn is a profile link only
+- **Work test**: Back and Next on the steps. Send prepares an email with the task, a 2 day deadline and a public submit link. With `RESEND_API_KEY` the API sends it through Resend's free tier. Without that key, an in-app email preview is shown and the link still works
+- **Candidate submit page** (`/submit/<token>`): not the admin app. The candidate pastes a GitHub repo and uploads a PDF or Word write-up. HR gets an in-app notification
+- **AI review**: after submit, Proof reads the public GitHub repo (README, tree, a few key files) and the write-up, then reports what is right, what is missing, code issues, a score and 10 interview questions. The same shape comes back from the offline fallback
+- **Rounds**: Technical and HR. Schedule asks for date, time and a Meet link, and prepares an email. HR marks pass or fail with a note. There is no jump straight to an offer
+- **What next**: a small popup after each step, for example "Keval passed the test, schedule the Technical round"
+- **Company**: name, logo, address and HR name, saved once and used in emails and the offer letter
+- **Close**: Captain's summary (rank, test score, round notes, recommendation), then Send offer, then Confirm joined
 - **AI Office**: live view of the four agents at their desks, live activity feed, daily safety limits, and an agent vs manual score card (clearly marked Sample)
 - **Student (Rise)**: the full flow described above, with PDF and Word download
+- Chat and activity times are in IST (Asia/Kolkata), for example "9:51 PM"
+- Screening questions each have a one-line "Why we ask this"
 - One line description under every page title, a first visit 3 step guide on Home, tooltips on icon buttons, status pills instead of spinners, Cmd/Ctrl + K command palette, skeletons only for real loading, empty states, toasts, page transitions
 - Warm cream theme: cream base (#FBF8F3) with white cards, warm neutral borders, ink text and one deep indigo accent. The home page has one dark band (the problem section) for contrast. Agent colors are used only as soft tints for agents
 - The app sidebar collapses to an icon rail (Ctrl or Cmd+B). The state is saved. On a phone it slides in from the left
@@ -94,7 +103,7 @@ Code lives in `src/lib/student` (`skills.ts`, `resume.ts`, `analyze.ts`, `rewrit
 - **Motion**: framer-motion (scroll story, mascot emotions, transitions)
 - **Interactions**: @dnd-kit (Hiring Board), cmdk (command palette), sonner (toasts)
 - **Student flow**: pdfjs-dist (PDF text), mammoth (DOCX text), jsPDF (PDF file), docx (Word file)
-- **Backend**: Python FastAPI + LangGraph (this repo, `backend/`). Gemini 2.5 Flash with Groq fallback and a deterministic offline mode, Crustdata people search, Olostep scrape/search, Supabase or local SQLite
+- **Backend**: Python FastAPI + LangGraph (this repo, `backend/`). Gemini with Groq fallback and a deterministic offline mode, Crustdata people search, Olostep scrape/search, optional Resend email, a reminder check, Supabase or local SQLite
 
 ## Setup
 
@@ -119,7 +128,7 @@ npm run start   # run the production build
 npm run lint    # lint
 ```
 
-Optional: copy `.env.example` to `.env.local`. Leave `NEXT_PUBLIC_API_URL` empty to use the frontend mock data.
+Optional: copy `.env.example` to `.env.local`. Leave `NEXT_PUBLIC_API_URL` empty to use the frontend mock data (demo mode). The only frontend variable name is `NEXT_PUBLIC_API_URL`.
 
 ## Backend
 
@@ -135,7 +144,7 @@ copy .env.example .env
 python -m uvicorn app.main:app --reload --port 8000
 ```
 
-Then set `NEXT_PUBLIC_API_URL=http://localhost:8000` in `.env.local` and restart `npm run dev`.
+Then set `NEXT_PUBLIC_API_URL` in `.env.local` to the API origin and restart `npm run dev`. Email, reminders and the public submit link use `RESEND_API_KEY`, `RESEND_FROM` and `APP_BASE_URL` on the API (names only; leave the key empty to preview mail in the app).
 
 Full setup, architecture, live vs demo, deploy (Render free / Hugging Face Space) and the exact list of free keys are in [backend/README.md](backend/README.md).
 
@@ -159,9 +168,10 @@ src/
       openings/        Openings
       workspace/[id]/  Hiring workspace
       work-test/       Work test
-      board/           Hiring Board
+      board/           Hiring Board (stages, rounds, review, offer actions)
       candidates/[id]/ Candidate profile
       office/          AI Office
+    submit/[token]/    Public candidate submit page (no admin chrome)
       student/         Student (Rise): resume match, rewrite, PDF and Word
   components/
     ui/                shadcn/ui components
@@ -182,7 +192,9 @@ backend/               FastAPI + LangGraph API (see backend/README.md)
 
 ### Plugging in the backend
 
-Every screen reads data through `src/lib/api.ts` (for example `getWorkspace`, `formatWorkTest`, `gradeSubmission`, `moveCandidate`, `matchResume`). When `NEXT_PUBLIC_API_URL` is set, each function calls the matching FastAPI endpoint instead of the mock. Function names and return types stay the same. The student flow still reads PDF and DOCX in the browser, then sends the extracted text to `/student/match` and `/student/rewrite`. Leave the env var empty to keep the local mock / in-browser engines.
+Every screen reads data through `src/lib/api.ts`. When `NEXT_PUBLIC_API_URL` is set, hiring calls go to FastAPI (send test, public submit, review, reminders, rounds, company, offer). Leave it empty and the same clicks run on data in the browser (`src/lib/hire/store.ts`), including the submit page and the email preview. The student flow still reads PDF and DOCX in the browser.
+
+Hiring close-the-loop on the API: assignments, reminders, rounds and the company profile are stored in SQLite (also when Supabase holds the main candidate rows, so no extra SQL migration is required). A background check sends the reminder email 5 hours before a deadline. Proof's review calls the public GitHub API and then Gemini, Groq, or the offline reviewer.
 
 ## AI tools used
 

@@ -17,6 +17,7 @@ from app.routers import (
     health,
     office,
     openings,
+    pipeline as pipeline_router,
     runs,
     student,
     work_test,
@@ -52,11 +53,30 @@ app.include_router(office.router)
 app.include_router(student.router)
 app.include_router(agents_api.router)
 app.include_router(events.router)
+app.include_router(pipeline_router.router)
 
 
 @app.on_event("startup")
 def startup() -> None:
     get_store()
+    import os
+
+    if os.environ.get("DISABLE_SCHEDULER") == "1":
+        return
+    import threading
+    import time
+
+    from app.pipeline import run_due_reminders
+
+    def _loop() -> None:
+        while True:
+            try:
+                run_due_reminders()
+            except Exception:  # noqa: BLE001
+                logging.getLogger("risecrew.pipeline").exception("reminder tick failed")
+            time.sleep(60)
+
+    threading.Thread(target=_loop, name="risecrew-reminders", daemon=True).start()
 
 
 @app.get("/")

@@ -128,6 +128,26 @@ def opening_from_row(row: dict[str, Any]) -> Opening:
     )
 
 
+def _contact_from_payload(raw: Any) -> dict[str, str | None]:
+    payload = _load(raw, {}) or {}
+    if not isinstance(payload, dict):
+        payload = {}
+
+    def clean(key: str) -> str | None:
+        value = payload.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+        return None
+
+    return {
+        "github": clean("github"),
+        "linkedin": clean("linkedin"),
+        "cv": clean("cv"),
+        "email": clean("email"),
+        "whatsapp": clean("whatsapp"),
+    }
+
+
 def candidate_from_row(row: dict[str, Any]) -> Candidate:
     return Candidate(
         id=row["id"],
@@ -150,6 +170,7 @@ def candidate_from_row(row: dict[str, Any]) -> Candidate:
         hue=int(row.get("hue") or 262),
         job_id=row.get("job_id"),
         data_source=row.get("data_source") or "demo",
+        **_contact_from_payload(row.get("payload")),
     )
 
 
@@ -188,7 +209,13 @@ def candidate_to_row(c: Candidate) -> dict[str, Any]:
         "timeline": data["timeline"],
         "hue": c.hue,
         "data_source": c.data_source or "demo",
-        "payload": {},
+        "payload": {
+            "github": c.github,
+            "linkedin": c.linkedin,
+            "cv": c.cv,
+            "email": c.email,
+            "whatsapp": c.whatsapp,
+        },
     }
 
 
@@ -348,7 +375,11 @@ class Store:
 
     def refresh_job_counts(self, job_id: str) -> None:
         cands = self.list_candidates(job_id)
-        verified = sum(1 for c in cands if c.stage in {"verified", "interview", "offer"})
+        verified = sum(
+            1
+            for c in cands
+            if c.stage in {"verified", "ai-reviewed", "interview", "technical", "hr", "offer", "joined"}
+        )
         self.update_job(job_id, {"candidates_count": len(cands), "verified_count": verified})
 
     # ----- candidates -----

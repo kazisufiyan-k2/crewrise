@@ -5,7 +5,6 @@ import { useParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { ArrowLeft, Briefcase, Check, CircleHelp, ExternalLink, EyeOff, FileCheck2, Globe, MapPin, ScanSearch, UserX, X } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 import { Card, CardHeader, EmptyState } from "@/components/app/page-header";
 import { btn } from "@/components/app/btn";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,11 +14,13 @@ import { MatchRing, scoreColor } from "@/components/common/match-ring";
 import { Pill, badgeTone } from "@/components/common/status";
 import { WhyButton } from "@/components/common/why-button";
 import { CrustdataBadge, OlostepBadge } from "@/components/common/source-badges";
-import { ConfirmAction } from "@/components/common/confirm-action";
 import { AgentAvatar } from "@/components/crew/agent-avatar";
 import { useData } from "@/hooks/use-data";
 import { getCandidate } from "@/lib/api";
-import { STAGE_TITLE, moveCard, openingOf } from "@/lib/hire/store";
+import { STAGE_TITLE, openingOf } from "@/lib/hire/store";
+import { assignmentFor } from "@/lib/hire/closing";
+import { ContactBox, PortfolioIcons } from "@/components/hire/links";
+import { columnOf } from "@/lib/hire/stages";
 import { useHire } from "@/hooks/use-hire";
 import { ActorAvatar, actorName } from "@/components/hire/actor";
 import { Ago } from "@/components/hire/ago";
@@ -27,14 +28,19 @@ import { testPackFor } from "@/lib/hire/templates";
 import type { BoardStage, ClaimStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const NEXT: Record<BoardStage, { to: BoardStage | null; label: string }> = {
-  sourced: { to: "worktest", label: "Work test" },
-  worktest: { to: "verified", label: "Verified" },
-  verified: { to: "interview", label: "Interview" },
-  interview: { to: "offer", label: "Offer" },
-  offer: { to: null, label: "Hired" },
+const STAGE_LABEL: Record<BoardStage, string> = {
+  sourced: "Sourced",
+  worktest: "Test sent",
+  "test-sent": "Test sent",
+  submitted: "Submitted",
+  verified: "AI reviewed",
+  "ai-reviewed": "AI reviewed",
+  interview: "Technical round",
+  technical: "Technical round",
+  hr: "HR round",
+  offer: "Offer",
+  joined: "Joined",
 };
-const STAGE_LABEL: Record<BoardStage, string> = { sourced: "Sourced", worktest: "Work test", verified: "Verified", interview: "Interview", offer: "Offer" };
 
 function ClaimStatusPill({ s }: { s: ClaimStatus }) {
   if (s === "verified")
@@ -60,8 +66,8 @@ export default function CandidatePage() {
   const { id } = useParams<{ id: string }>();
   const { data: c, loading } = useData(() => getCandidate(id), [id]);
   const [blind, setBlind] = useState(false);
-  const [confirm, setConfirm] = useState(false);
-  const board = useHire().board;
+  const hire = useHire();
+  const board = hire.board;
 
   if (loading)
     return (
@@ -93,9 +99,9 @@ export default function CandidatePage() {
     );
 
   const entry = board[c.id];
-  const cur = entry?.stage ?? c.stage;
-  const next = NEXT[cur];
+  const cur = columnOf(entry?.stage ?? c.stage);
   const verified = c.claims.filter((x) => x.status === "verified").length;
+  const review = assignmentFor(c.id, hire)?.review;
   const displayName = blind ? "Candidate A" : c.name;
 
   return (
@@ -135,13 +141,10 @@ export default function CandidatePage() {
             </Pill>
             {c.source === "Crustdata" ? <CrustdataBadge /> : <Pill>Resume upload</Pill>}
             <WhyButton reasons={c.why} agent="scout" title={`Why ${c.match}% match?`} className="h-9 px-3" />
-            {next.to ? (
-              <button className={btn.primary} onClick={() => setConfirm(true)}>
-                <Check className="size-4" /> Approve to {next.label}
-              </button>
-            ) : (
-              <Pill tone="green">Final stage</Pill>
-            )}
+            <PortfolioIcons c={c} />
+            <Link href="/app/board" className={btn.primary}>
+              Actions on the board
+            </Link>
           </div>
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-line px-6 py-3 text-[12.5px] text-subtle">
@@ -295,6 +298,16 @@ export default function CandidatePage() {
             </div>
           </Card>
 
+          <ContactBox c={c} message={`Hi ${c.name.split(" ")[0]}, sharing a note from hiring.`} />
+          {review && (
+            <Card className="p-5">
+              <p className="text-[14px] font-semibold text-ink">AI review · {review.score}%</p>
+              <p className="mt-2 text-[13px] text-ink-2">{review.summary}</p>
+              <p className="mt-3 text-[12.5px] text-ink-2"><b>Right. </b>{review.right.join(" · ")}</p>
+              <p className="mt-1 text-[12.5px] text-ink-2"><b>Missing. </b>{review.missing.join(" · ")}</p>
+              <p className="mt-1 text-[12.5px] text-ink-2"><b>Code. </b>{review.issues.join(" · ")}</p>
+            </Card>
+          )}
           <Card className="p-5">
             <p className="text-[14px] font-semibold text-ink">Skills</p>
             <div className="mt-3 flex flex-wrap gap-1.5">
@@ -325,24 +338,6 @@ export default function CandidatePage() {
         </aside>
       </div>
 
-      {next.to && (
-        <ConfirmAction
-          open={confirm}
-          onOpenChange={setConfirm}
-          title={`Move ${c.name} to ${next.label}?`}
-          description={
-            next.to === "offer"
-              ? "Moving to Offer means you plan to hire. Captain will draft an offer for you to review. Nothing is sent automatically."
-              : `Captain will log this and update the Hiring Board. No message is sent to ${c.name.split(" ")[0]} without another approval.`
-          }
-          confirmLabel={`Approve to ${next.label}`}
-          onConfirm={() => {
-            if (!next.to) return;
-            moveCard(c.id, next.to, next.to === "offer" ? "Offer approved by you" : "Approved from the profile");
-            toast.success(`${c.name} moved to ${next.label}`, { description: "Saved on the Hiring Board." });
-          }}
-        />
-      )}
     </div>
   );
 }
