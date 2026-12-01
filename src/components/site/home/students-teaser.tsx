@@ -77,8 +77,14 @@ export function StudentsTeaser() {
         }
         .rc-rise-img { animation: rc-float 5.2s ease-in-out infinite; }
         .rc-glass {
-          -webkit-mask-image: radial-gradient(ellipse at center, #000 58%, transparent 100%);
-          mask-image: radial-gradient(ellipse at center, #000 58%, transparent 100%);
+          -webkit-mask-image:
+            linear-gradient(to right, transparent, #000 7%, #000 93%, transparent),
+            linear-gradient(to bottom, transparent, #000 8%, #000 94%, transparent);
+          -webkit-mask-composite: source-in;
+          mask-image:
+            linear-gradient(to right, transparent, #000 7%, #000 93%, transparent),
+            linear-gradient(to bottom, transparent, #000 8%, #000 94%, transparent);
+          mask-composite: intersect;
         }
         .rc-pupil {
           position: absolute;
@@ -128,20 +134,25 @@ export function StudentsTeaser() {
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <div className="relative overflow-hidden rounded-[36px] border border-line bg-[#f7f6f3] px-5 py-8 shadow-float sm:px-10 sm:py-12">
           <div className="pointer-events-none absolute inset-0 bg-dots opacity-70" aria-hidden />
-          <div className="rc-hero relative mx-auto mb-2 flex w-[220px] justify-center sm:absolute sm:right-10 sm:top-10 sm:mb-0 sm:w-[230px]">
-            <div className="rc-glass pointer-events-none absolute inset-[-18px] grid grid-cols-3 gap-2.5" aria-hidden>
-              {["h-14", "h-10 mt-3", "h-16", "h-12", "h-16 mt-1", "h-10", "h-9", "h-14", "h-12"].map((size, i) => (
-                <span
-                  key={size + i}
-                  className={`${size} rounded-2xl border border-white/80 bg-white/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-md`}
-                  style={{ backgroundImage: "linear-gradient(160deg, rgba(255,255,255,0.78), rgba(168,228,188,0.34))" }}
-                />
-              ))}
+          <div className="rc-hero relative mx-auto mb-4 h-[230px] w-[min(100%,300px)] lg:absolute lg:right-8 lg:top-6 lg:mb-0 lg:h-[236px] lg:w-[340px]">
+            <div className="pointer-events-none absolute inset-x-0 top-0 bottom-0" aria-hidden>
+              <div className="absolute inset-3 rounded-[36px] bg-[#63d79a]/45 blur-2xl" />
+              <div className="rc-glass grid h-full grid-cols-4 grid-rows-3 gap-2">
+                {Array.from({ length: 12 }, (_, i) => (
+                  <span
+                    key={i}
+                    className="rounded-2xl border border-[#7dcaa4] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-md"
+                    style={{ backgroundImage: "linear-gradient(165deg, rgba(236,255,246,0.96), rgba(112,208,158,0.82))" }}
+                  />
+                ))}
+              </div>
             </div>
-            <RiseAccent />
+            <div className="absolute inset-x-0 bottom-5 z-10 flex justify-center">
+              <RiseAccent />
+            </div>
           </div>
 
-          <div className="relative max-w-xl sm:pr-[240px]">
+          <div className="relative max-w-xl lg:max-w-[calc(100%-380px)]">
             <span className="inline-flex items-center rounded-full bg-rise-soft px-3 py-1 text-[12px] font-semibold text-[#0e7a53] ring-1 ring-inset ring-rise/20">For students</span>
             <h2 className="mt-4 text-balance text-[32px] font-semibold leading-[1.05] tracking-[-0.045em] text-ink sm:text-[44px]">
               Get hired on proof, <span className="font-serif font-normal italic text-[#0e7a53]">not just your CV.</span>
