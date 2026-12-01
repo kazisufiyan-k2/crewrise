@@ -98,6 +98,7 @@ export interface Cert { name: string; issuer: string; year: string }
 
 export interface Profile {
   name: string;
+  email?: string;
   skills: string[];
   github: string;
   linkedin: string;

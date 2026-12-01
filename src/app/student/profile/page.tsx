@@ -3,13 +3,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Check, Download, FileUp, Loader2, ShieldCheck, RefreshCw, Sparkles, X } from "lucide-react";
+import { Check, Download, FileText, FileUp, Loader2, ShieldCheck, RefreshCw, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { AgentAvatar } from "@/components/crew/agent-avatar";
 import { AddButton, ctaClass, EntryCard, Field, fieldClass, fieldError, ProfileChecklist, textareaClass } from "@/components/student/ui";
 import { cn } from "@/lib/utils";
 import { downloadCv, getProfile, polishCv, runProof, saveProfile, signedIn, uploadCv, type Profile } from "@/lib/student-portal/client";
 import { readResumeFile } from "@/lib/student/parse-file";
+import { profileToResume } from "@/lib/student/profile-resume";
+import { ResumePaper } from "@/components/student/resume-paper";
+import { downloadResume } from "@/lib/student/download";
 
 const emptyEdu = { school: "", degree: "", branch: "", year: "", cgpa: "" };
 const MONTH = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{4}$/i;
@@ -118,6 +121,7 @@ export default function ProfilePage() {
   }, [router]);
 
   const errors = useMemo(() => (profile ? validate(profile) : {}), [profile]);
+  const resume = useMemo(() => profileToResume(profile ?? { name: "" }), [profile]);
   const dirty = useMemo(() => {
     if (!profile || !saved) return false;
     const strip = (p: Profile) => JSON.stringify({ ...p, strength: undefined, tips: undefined, proof: undefined });
@@ -391,25 +395,51 @@ export default function ProfilePage() {
               }} />
             </label>
             {profile.cvNote && <p className="text-[12.5px] text-subtle">{profile.cvNote}</p>}
-            {profile.cvText && <pre className="max-h-36 overflow-auto whitespace-pre-wrap rounded-xl border border-line bg-white p-3 font-sans text-[12.5px] text-ink-2">{profile.cvText}</pre>}
+            <div className="overflow-hidden rounded-2xl border border-line bg-cream-2/30">
+              <div className="flex flex-wrap items-center gap-2 border-b border-line bg-white px-4 py-2.5">
+                <span className="mr-auto text-[12.5px] text-subtle">
+                  <b className="font-semibold text-ink">Resume preview</b> · same as your PDF and Word
+                </span>
+                <button type="button" className={ctaClass} disabled={Boolean(working) || !resume.name} onClick={() => void task("pdf", async () => { await downloadResume(resume, "pdf"); toast.success("PDF downloaded"); })}>
+                  {working === "pdf" ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />} PDF
+                </button>
+                <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-4 text-[13px] font-medium text-ink shadow-soft transition hover:border-ink/20 disabled:opacity-50" disabled={Boolean(working) || !resume.name} onClick={() => void task("docx", async () => { await downloadResume(resume, "docx"); toast.success("Word file downloaded"); })}>
+                  {working === "docx" ? <Loader2 className="size-4 animate-spin" /> : <FileText className="size-4" />} Word
+                </button>
+              </div>
+              <div className="max-h-[30rem] overflow-auto p-3 sm:p-4">
+                <ResumePaper resume={resume} className="mx-auto max-w-[640px]" />
+              </div>
+            </div>
+            {profile.cvText && (
+              <details className="rounded-xl border border-line bg-white px-3 py-2 text-[12.5px] text-ink-2">
+                <summary className="cursor-pointer select-none font-medium text-ink">Text Rise read from your uploaded CV</summary>
+                <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap font-sans">{profile.cvText}</pre>
+              </details>
+            )}
             <div className="flex flex-wrap gap-2">
               <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-rise-soft px-4 text-[13px] font-semibold text-[#13865c] transition hover:bg-rise/20 disabled:opacity-50" disabled={Boolean(working)} onClick={() => void task("polish", async () => { const next = await polishCv(); setProfile(next); setSaved(next); toast.success("Rise updated your CV"); })}>
                 {working === "polish" ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />} Update CV with Rise
               </button>
-              <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-4 text-[13px] font-medium text-ink shadow-soft transition hover:border-ink/20 disabled:opacity-50" disabled={Boolean(working)} onClick={() => void task("download", async () => {
-                const file = await downloadCv();
-                const blob = file.fileBase64
-                  ? new Blob([Uint8Array.from(atob(file.fileBase64), (c) => c.charCodeAt(0))])
-                  : new Blob([file.text || profile.cvText || ""], { type: "text/plain" });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement("a");
-                a.href = url;
-                a.download = file.fileBase64 ? file.name || "cv.docx" : (file.name || "cv").replace(/\.(pdf|docx)$/i, "") + (/\.txt$/i.test(file.name) ? "" : ".txt");
-                a.click();
-                URL.revokeObjectURL(url);
-              })}>
-                <Download className="size-4" /> Download CV
-              </button>
+              {profile.hasCv !== false && profile.cvName && !/\.txt$/i.test(profile.cvName) && (
+                <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-4 text-[13px] font-medium text-ink shadow-soft transition hover:border-ink/20 disabled:opacity-50" disabled={Boolean(working)} onClick={() => void task("download", async () => {
+                  const file = await downloadCv();
+                  if (!file.fileBase64) {
+                    await downloadResume(resume, "pdf");
+                    toast.success("PDF downloaded");
+                    return;
+                  }
+                  const blob = new Blob([Uint8Array.from(atob(file.fileBase64), (c) => c.charCodeAt(0))], { type: /\.pdf$/i.test(file.name) ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = file.name || "cv.docx";
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(url), 2000);
+                })}>
+                  <FileUp className="size-4 rotate-180" /> My uploaded file
+                </button>
+              )}
               <Link href="/student/cv" className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-[#13865c] hover:underline">
                 <RefreshCw className="size-4" /> Match CV to a job
               </Link>

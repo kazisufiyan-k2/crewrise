@@ -4,6 +4,10 @@ import { useEffect, useState } from "react";
 import { Pill } from "@/components/common/status";
 import { waLink } from "@/lib/hire/portfolio";
 import type { Candidate } from "@/lib/types";
+import { isLiveApi } from "@/lib/api";
+import { loadBag } from "@/lib/student-portal/demo";
+import { downloadResume } from "@/lib/student/download";
+import { hasProfileResume, profileToResume, type ProfileLike } from "@/lib/student/profile-resume";
 
 export function isRegistered(c: { source?: string; badges?: string[] }) {
   return c.source === "RiseCrew" || (c.badges || []).includes("RiseCrew registered");
@@ -26,7 +30,7 @@ export function RegisteredMini({ c }: { c: Candidate }) {
 
 export function StudentDossier({ candidateId }: { candidateId: string }) {
   const userId = candidateId.match(/^reg-([0-9a-f]{12})-/)?.[1];
-  const [data, setData] = useState<{
+  const [data, setData] = useState<ProfileLike & {
     headline?: string;
     education?: { school?: string };
     skills?: string[];
@@ -37,16 +41,43 @@ export function StudentDossier({ candidateId }: { candidateId: string }) {
     experience?: { company: string; role: string; type?: string }[];
     projects?: { name?: string; title?: string; tech?: string; overview?: string; description?: string }[];
   } | null>(null);
+  const [making, setMaking] = useState(false);
   useEffect(() => {
+    if (!isLiveApi()) {
+      // Demo mode: the registered student lives in this browser
+      const stu = loadBag().students.find((x) => `reg-${x.id}` === candidateId || candidateId.startsWith(`reg-${x.id}-`));
+      if (stu && stu.openToWork) {
+        const { password: _pw, ...rest } = stu;
+        void _pw;
+        void Promise.resolve().then(() => setData({ ...rest, whatsapp: stu.phone }));
+      }
+      return;
+    }
     if (!userId) return;
     const base = process.env.NEXT_PUBLIC_API_URL;
     if (!base) return;
     fetch(`${base}/student-portal/shared/${userId}`).then((r) => (r.ok ? r.json() : null)).then(setData).catch(() => {});
-  }, [userId]);
+  }, [userId, candidateId]);
   if (!data) return null;
+  const canCv = hasProfileResume(data);
+  const getCv = async () => {
+    setMaking(true);
+    try {
+      await downloadResume(profileToResume(data), "pdf");
+    } finally {
+      setMaking(false);
+    }
+  };
   return (
     <div className="rounded-2xl border border-line bg-white p-4 text-[13px] shadow-soft">
-      <Pill tone="brand">RiseCrew registered</Pill>
+      <div className="flex items-center justify-between gap-2">
+        <Pill tone="brand">RiseCrew registered</Pill>
+        {canCv && (
+          <button type="button" onClick={getCv} disabled={making} className="inline-flex h-7 items-center rounded-full border border-line bg-white px-3 text-[12px] font-medium text-ink shadow-soft transition hover:border-ink/25 disabled:opacity-50">
+            {making ? "Making PDF" : "Download CV (PDF)"}
+          </button>
+        )}
+      </div>
       {data.headline && <p className="mt-2 font-medium">{data.headline}</p>}
       {data.education?.school && <p className="text-subtle">{data.education.school}</p>}
       {data.skills && data.skills.length > 0 && (
@@ -57,7 +88,7 @@ export function StudentDossier({ candidateId }: { candidateId: string }) {
       {data.experience && data.experience.length > 0 && (
         <ul className="mt-2 space-y-1">
           {data.experience.slice(0, 3).map((item) => (
-            <li key={item.company + item.role}>{item.role} at {item.company}{item.type ? ` · ${item.type}` : ""}</li>
+            <li key={`${item.company}-${item.role}`}>{item.role} at {item.company}{item.type ? ` · ${item.type}` : ""}</li>
           ))}
         </ul>
       )}

@@ -224,10 +224,16 @@ def _raw_profile(user_id: str) -> dict[str, Any]:
     return _load(row["data"], _blank_profile("")) if row else _blank_profile("")
 
 
+def _email(user_id: str) -> str:
+    row = _sql().query_one("select email from portal_users where id = ?", (user_id,))
+    return (row["email"] if row else "") or ""
+
+
 def get_profile(user_id: str) -> dict[str, Any]:
     data = _raw_profile(user_id)
     data["hasCv"] = bool(data.get("cvFile") or data.get("cvText"))
     data.pop("cvFile", None)
+    data["email"] = _email(user_id)
     data["strength"] = strength(data)
     data["tips"] = rise_tips(data)
     return data
@@ -1003,6 +1009,10 @@ def shared_for_hr(user_id: str) -> dict[str, Any] | None:
         "experience": data.get("experience") or [],
         "projects": data.get("projects") or [],
         "languages": data.get("languages") or [],
+        "certifications": data.get("certifications") or [],
+        "workMode": data.get("workMode") or "",
+        "phone": (data.get("phone") or "") if listed else "",
+        "email": _email(user_id) if listed else "",
         "cvName": data.get("cvName") or "",
         "cvText": data.get("cvText") or "",
         "whatsapp": (data.get("phone") or "") if listed else "",
