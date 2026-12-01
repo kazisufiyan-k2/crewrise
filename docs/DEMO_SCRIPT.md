@@ -16,7 +16,7 @@ WhatsApp, if a number is saved, is a `wa.me` link with the text filled in. Linke
 
 ## Judge guide
 
-Open `/login` or `/student/login`. This is a demo. Judges can sign up themselves, or use the one-click buttons.
+The public home has a **For students** section, plus **Hiring team demo** and **Student demo**. The same buttons are on `/login` and `/student/login`. Judges can also sign up themselves.
 
 - **Try demo as student** logs in as Aarav Shah (`aarav.shah@example.com`, password `demo1234`) with a seeded profile.
 - **Try demo as hiring team** opens the hiring demo at `/app`. No login.

@@ -8,6 +8,7 @@ import { Logo } from "@/components/brand/logo";
 import { Mascot } from "@/components/crew/mascot";
 import { btn } from "@/components/app/btn";
 import { login, signup } from "@/lib/student-portal/client";
+import { HiringDemoLink } from "@/components/site/demo-links";
 
 export default function StudentLogin() {
   const router = useRouter();
@@ -67,7 +68,7 @@ export default function StudentLogin() {
             <h1 className="text-[28px] font-semibold tracking-[-0.04em] text-ink">{mode === "signup" ? "Create your profile" : "Welcome back"}</h1>
             <p className="mt-1 text-[13px] text-subtle">This is a demo. Judges can use the buttons below, or sign up themselves.</p>
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <Link href="/app" className="rounded-xl border border-line px-3 py-2.5 text-center text-[13px] font-medium transition hover:border-ink/30 hover:shadow-soft">I&apos;m hiring</Link>
+              <HiringDemoLink className="rounded-xl border border-line px-3 py-2.5 text-center text-[13px] font-medium transition hover:border-ink/30 hover:shadow-soft">I&apos;m hiring</HiringDemoLink>
               <span className="rounded-xl bg-ink px-3 py-2.5 text-center text-[13px] font-medium text-white">I&apos;m looking for a job</span>
             </div>
             <form className="mt-5 space-y-3" onSubmit={(e) => { e.preventDefault(); void submit(); }}>

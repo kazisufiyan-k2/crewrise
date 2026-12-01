@@ -5,6 +5,7 @@ import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { ArrowRight, Columns3, PlayCircle, Scale, ShieldCheck, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Mascot } from "@/components/crew/mascot";
+import { HiringDemoLink, StudentDemoButton } from "@/components/site/demo-links";
 import { AgentAvatar } from "@/components/crew/agent-avatar";
 import { MiniApp } from "./mini-app";
 import { AGENTS } from "@/lib/agents";
@@ -162,17 +163,20 @@ export function Hero() {
         >
           A crew of four AI agents finds, tests and verifies candidates for your small business. You approve every step.
         </motion.p>
+        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.45 }} className="mt-3 text-[14px] font-medium text-ink">
+          Hiring teams find proof. Students show it.
+        </motion.p>
 
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.4, ease }} className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <Link
-            href="/app"
-            className="group inline-flex h-12 items-center gap-2 rounded-full bg-ink pl-6 pr-2 text-[15px] font-medium text-white shadow-[0_10px_24px_-10px_rgba(22,21,29,0.7)] transition hover:bg-ink-2"
-          >
-            Try the live demo
+          <HiringDemoLink className="group inline-flex h-12 items-center gap-2 rounded-full bg-ink pl-6 pr-2 text-[15px] font-medium text-white shadow-[0_10px_24px_-10px_rgba(22,21,29,0.7)] transition hover:bg-ink-2">
+            Hiring team demo
             <span className="grid size-8 place-items-center rounded-full bg-white/12 transition group-hover:translate-x-0.5">
               <ArrowRight className="size-4" />
             </span>
-          </Link>
+          </HiringDemoLink>
+          <StudentDemoButton className="inline-flex h-12 items-center gap-2 rounded-full border border-line bg-white px-5 text-[15px] font-medium text-ink shadow-soft transition hover:border-ink/20">
+            Student demo
+          </StudentDemoButton>
           <Link href="/how-it-works" className="inline-flex h-12 items-center gap-2 rounded-full border border-line bg-white px-5 text-[15px] font-medium text-ink shadow-soft transition hover:border-ink/20">
             <PlayCircle className="size-4" />
             See how it works

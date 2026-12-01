@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Logo } from "@/components/brand/logo";
 import { Mascot } from "@/components/crew/mascot";
 import { login } from "@/lib/student-portal/client";
+import { HiringDemoLink } from "@/components/site/demo-links";
 
 function GoogleIcon() {
   return (
@@ -40,7 +41,7 @@ export default function LoginPage() {
           <h1 className="text-[34px] font-semibold leading-tight tracking-[-0.045em] text-ink">Welcome back</h1>
           <p className="mt-2 text-[15px] text-subtle">Choose how you use RiseCrew.</p>
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <Link href="/app" className="rounded-2xl border border-line bg-white px-3 py-3 text-[13px] font-medium text-ink">I&apos;m hiring</Link>
+            <HiringDemoLink className="rounded-2xl border border-line bg-white px-3 py-3 text-[13px] font-medium text-ink">I&apos;m hiring</HiringDemoLink>
             <Link href="/student/login" className="rounded-2xl border border-line bg-white px-3 py-3 text-[13px] font-medium text-ink">I&apos;m looking for a job</Link>
           </div>
           <p className="mt-3 text-[12.5px] text-subtle">This is a demo. Judges can jump in, or sign up themselves.</p>
@@ -57,7 +58,7 @@ export default function LoginPage() {
             >
               Try demo as student
             </button>
-            <Link href="/app" className="rounded-2xl border border-line bg-white px-3 py-2.5 text-center text-[12.5px] font-medium text-ink">Try demo as hiring team</Link>
+            <HiringDemoLink className="rounded-2xl border border-line bg-white px-3 py-2.5 text-center text-[12.5px] font-medium text-ink">Try demo as hiring team</HiringDemoLink>
           </div>
 
           <button
@@ -92,16 +93,13 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <Link
-            href="/app"
-            className="group mt-6 flex items-center justify-between rounded-2xl border border-dashed border-brand/30 bg-brand-soft/60 px-4 py-3.5 transition hover:bg-brand-soft"
-          >
+          <HiringDemoLink className="group mt-6 flex items-center justify-between rounded-2xl border border-dashed border-brand/30 bg-brand-soft/60 px-4 py-3.5 transition hover:bg-brand-soft">
             <span>
               <span className="block text-[14px] font-semibold text-ink">Continue with demo</span>
               <span className="block text-[12.5px] text-subtle">No login. Labelled sample data for Demo Co., across several roles.</span>
             </span>
             <ArrowRight className="size-4 text-brand transition group-hover:translate-x-0.5" />
-          </Link>
+          </HiringDemoLink>
 
           <p className="mt-8 flex items-center gap-1.5 text-[12px] text-subtle">
             <ShieldCheck className="size-3.5" /> We never post or message anyone without your approval.
