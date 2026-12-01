@@ -76,6 +76,7 @@ export function StudentsTeaser() {
           animation: rc-float 4.8s ease-in-out infinite;
         }
         .rc-rise-img { animation: rc-float 5.2s ease-in-out infinite; }
+        .rc-rise-look { transition: transform 140ms linear; }
         .rc-glass {
           -webkit-mask-image:
             linear-gradient(to right, transparent, #000 7%, #000 93%, transparent),
@@ -86,32 +87,18 @@ export function StudentsTeaser() {
             linear-gradient(to bottom, transparent, #000 8%, #000 94%, transparent);
           mask-composite: intersect;
         }
-        .rc-pupil {
-          position: absolute;
-          z-index: 2;
-          width: 5.2%;
-          height: 4.4%;
-          margin-left: -2.6%;
-          margin-top: -2.2%;
-          border-radius: 999px;
-          background: #161616;
-          box-shadow: 0 0 0 1px #fff;
-        }
-        .rc-pupil-l { left: 34.6%; top: 40.5%; }
-        .rc-pupil-r { left: 58.2%; top: 39.8%; }
         .rc-lid {
           position: absolute;
-          z-index: 3;
-          width: 14%;
-          height: 11%;
-          border-radius: 40% 40% 46% 46%;
-          background: #5ecfb8;
+          z-index: 2;
+          border-radius: 50%;
+          background: #5aae96;
           transform: scaleY(0);
-          transform-origin: center top;
+          transform-origin: center 35%;
           animation: rc-blink 5.4s ease-in-out infinite;
+          pointer-events: none;
         }
-        .rc-lid-l { left: 27.5%; top: 42.5%; }
-        .rc-lid-r { left: 58%; top: 41.8%; animation-delay: 0.05s; }
+        .rc-lid-l { left: 20.5%; top: 37.6%; width: 20%; height: 14.5%; }
+        .rc-lid-r { left: 43%; top: 38.2%; width: 20.5%; height: 14.2%; animation-delay: 0.04s; }
         .rc-job-cta {
           border: 1.5px solid transparent;
           background:
