@@ -7,7 +7,7 @@ export const APP_NAV = [
   { href: "/app/work-test", label: "Work test", icon: FileCheck2, match: (p: string) => p.startsWith("/app/work-test") },
   { href: "/app/board", label: "Hiring Board", icon: KanbanSquare, match: (p: string) => p.startsWith("/app/board") || p.startsWith("/app/candidates") },
   { href: "/app/office", label: "AI Office", icon: Building2, match: (p: string) => p.startsWith("/app/office") },
-  { href: "/app/student", label: "Student", icon: GraduationCap, match: (p: string) => p.startsWith("/app/student") },
+  { href: "/student/login", label: "Student portal", icon: GraduationCap, match: (p: string) => p.startsWith("/student") },
 ];
 
 export const TITLES: { test: (p: string) => boolean; title: string }[] = [

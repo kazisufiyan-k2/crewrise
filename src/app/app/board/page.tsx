@@ -26,6 +26,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { PersonAvatar } from "@/components/common/person-avatar";
+import { RegisteredMini } from "@/components/hire/registered";
 import { MatchPill } from "@/components/common/match-ring";
 import { Pill, badgeTone } from "@/components/common/status";
 import { ConfirmAction } from "@/components/common/confirm-action";
@@ -106,13 +107,14 @@ function CardBody({ row, dragging, showOpening }: { row: Row; dragging?: boolean
       </div>
       {badges.length > 0 && (
         <div className="mt-2.5 flex flex-wrap gap-1">
-          {badges.slice(0, 2).map((b) => (
+          {badges.filter((b) => b !== "RiseCrew registered").slice(0, 2).map((b) => (
             <Pill key={b} tone={badgeTone(b)} className="h-5 px-2 text-[10.5px]">
               {b}
             </Pill>
           ))}
         </div>
       )}
+      <RegisteredMini c={c} />
       <PortfolioIcons c={c} compact />
       {row.flag && (
         <p className="mt-2 text-[11.5px] font-semibold text-ink" data-testid="card-flag">
@@ -123,7 +125,7 @@ function CardBody({ row, dragging, showOpening }: { row: Row; dragging?: boolean
       <div className="mt-2.5 flex items-center justify-between border-t border-line pt-2.5">
         <span className="flex items-center gap-1.5 text-[11.5px] text-subtle">
           {c.source === "Crustdata" ? <Database className="size-3.5 text-scout" /> : <FileUp className="size-3.5" />}
-          {c.source === "Crustdata" ? "Crustdata" : "Resume"}
+          {c.source === "Crustdata" ? "Crustdata" : c.source === "RiseCrew" ? "RiseCrew" : "Resume"}
         </span>
         <MatchPill value={c.match} />
       </div>

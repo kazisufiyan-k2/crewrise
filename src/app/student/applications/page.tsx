@@ -3,7 +3,34 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Card } from "@/components/app/page-header";
+import { btn } from "@/components/app/btn";
+import { ist, stepIndex, Stepper } from "@/components/student/ui";
 import { applications, signedIn, type Application } from "@/lib/student-portal/client";
+
+function datesFor(app: Application) {
+  const dates: Record<number, string> = {};
+  for (const ev of app.events) {
+    const i = stepIndex(ev.status);
+    if (!dates[i]) dates[i] = ist(ev.at);
+  }
+  return dates;
+}
+
+export function ApplicationCard({ app }: { app: Application }) {
+  return (
+    <Card className="p-4">
+      <div className="mb-3 flex items-start justify-between gap-3">
+        <div>
+          <p className="text-[15px] font-semibold text-ink">{app.role}</p>
+          <p className="text-[12px] capitalize text-subtle">{app.status.replaceAll("_", " ")}</p>
+        </div>
+        <Link href={`/student/applications/${app.id}`} className="text-[13px] font-medium text-ink underline">Open</Link>
+      </div>
+      <Stepper status={app.status} dates={datesFor(app)} />
+    </Card>
+  );
+}
 
 export default function ApplicationsPage() {
   const router = useRouter();
@@ -19,24 +46,19 @@ export default function ApplicationsPage() {
 
   return (
     <div data-testid="student-tracker" className="space-y-3">
-      <h1 className="text-xl font-semibold tracking-tight">Applications</h1>
-      <ul className="space-y-2">
+      <h1 className="text-[26px] font-semibold tracking-[-0.04em] text-ink">Applications</h1>
+      <ul className="space-y-3">
         {list.map((app) => (
-          <li key={app.id} className="rounded-2xl border border-line bg-white p-4">
-            <div className="flex items-center justify-between">
-              <p className="text-[15px] font-semibold">{app.role}</p>
-              <p className="text-[12px] text-subtle">{app.status.replaceAll("_", " ")}</p>
-            </div>
-            <ol className="mt-2 space-y-1 text-[13px] text-ink-2">
-              {app.events.map((ev) => (
-                <li key={ev.at + ev.status}>{ev.label} · {new Date(ev.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" })}</li>
-              ))}
-            </ol>
-            <Link href={`/student/applications/${app.id}`} className="mt-2 inline-block text-[13px] underline">Open</Link>
-          </li>
+          <li key={app.id}><ApplicationCard app={app} /></li>
         ))}
-        {list.length === 0 && <li className="text-[13px] text-subtle">No applications yet.</li>}
       </ul>
+      {list.length === 0 && (
+        <Card className="px-5 py-8 text-center">
+          <p className="text-[15px] font-semibold text-ink">No applications yet</p>
+          <p className="mt-1 text-[13px] text-subtle">When you apply, each step shows up here with its date.</p>
+          <Link href="/student" className={`${btn.primary} mt-4`}>Browse roles</Link>
+        </Card>
+      )}
     </div>
   );
 }

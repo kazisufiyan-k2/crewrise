@@ -18,6 +18,7 @@ import { ConfirmAction } from "@/components/common/confirm-action";
 import { Card } from "@/components/app/page-header";
 import { btn } from "@/components/app/btn";
 import { FlowBar } from "@/components/hire/flow-bar";
+import { RegisteredMini } from "@/components/hire/registered";
 import { RunSummary } from "@/components/hire/run-sheet";
 import { ActorAvatar, actorName } from "@/components/hire/actor";
 import { Ago, Clock } from "@/components/hire/ago";
@@ -400,12 +401,12 @@ function LiveWorkspace({ run }: { run: HireRun }) {
                               <span className="min-w-0">
                                 <span className="flex items-center gap-2">
                                   <span className="truncate text-[13.5px] font-semibold text-ink group-hover:underline">{c.name}</span>
-                                  {c.source === "Crustdata" ? <CrustdataBadge className="h-5 px-2 text-[10.5px]" label="Crustdata" /> : <Pill className="h-5 text-[10.5px]">Resume</Pill>}
-                                  {c.badges.includes("RiseCrew registered") && <Pill className="h-5 text-[10.5px]">RiseCrew registered</Pill>}
+                                  {c.source === "Crustdata" ? <CrustdataBadge className="h-5 px-2 text-[10.5px]" label="Crustdata" /> : <Pill className="h-5 text-[10.5px]">{c.source === "RiseCrew" ? "RiseCrew" : "Resume"}</Pill>}
                                 </span>
                                 <span className="block truncate text-[12px] text-subtle">
                                   {c.headline} · {c.city} · {c.experience}
                                 </span>
+                                <RegisteredMini c={c} />
                               </span>
                             </Link>
                             <span className="hidden items-center gap-2 md:flex">

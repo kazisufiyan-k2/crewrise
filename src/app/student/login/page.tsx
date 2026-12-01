@@ -1,11 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ArrowLeft, Check, ShieldCheck } from "lucide-react";
+import { Logo } from "@/components/brand/logo";
 import { btn } from "@/components/app/btn";
-import { Input } from "@/components/ui/input";
-import { login, signup } from "@/lib/student-portal/client";
 import { isLiveApi } from "@/lib/api";
+import { login, signup } from "@/lib/student-portal/client";
+import { fieldClass } from "@/components/student/ui";
+
+const BENEFITS = ["A profile Proof can check", "One work-test score you can reuse", "Every application shows its next step"];
 
 export default function StudentLogin() {
   const router = useRouter();
@@ -28,36 +33,79 @@ export default function StudentLogin() {
   };
 
   return (
-    <div data-testid="student-signup">
-      <h1 className="text-xl font-semibold tracking-tight">{mode === "signup" ? "Create your profile" : "Log in"}</h1>
-      <p className="mt-1 text-[13px] text-subtle">Students only. Hiring tools stay on the other side.</p>
-      <form
-        className="mt-4 space-y-3 rounded-2xl border border-line bg-white p-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit();
-        }}
-      >
-        {mode === "signup" && <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" required className="h-9 rounded-xl" />}
-        <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" required className="h-9 rounded-xl" />
-        <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password (8+ characters)" required minLength={8} className="h-9 rounded-xl" />
-        {error && <p className="text-[13px] text-bad">{error}</p>}
-        <button className={btn.primary} type="submit">{mode === "signup" ? "Sign up" : "Log in"}</button>
-        <button type="button" className={btn.ghost} onClick={() => setMode(mode === "signup" ? "login" : "signup")}>
-          {mode === "signup" ? "I already have an account" : "Create an account"}
-        </button>
-      </form>
-      {!isLiveApi() && (
-        <button
-          type="button"
-          className={`${btn.secondary} mt-3`}
-          onClick={() => {
-            void login("aarav.shah@example.com", "demo1234").then(() => router.push("/student"));
-          }}
-        >
-          Continue as Aarav Shah (demo)
-        </button>
-      )}
+    <div data-testid="student-signup" className="grid min-h-dvh lg:grid-cols-[1fr_1.05fr]">
+      <div className="flex flex-col bg-background px-6 py-6 sm:px-12">
+        <div className="flex items-center justify-between">
+          <Logo />
+          <Link href="/" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-subtle transition hover:text-ink">
+            <ArrowLeft className="size-4" /> Back to site
+          </Link>
+        </div>
+        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
+          <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.045em] text-ink">{mode === "signup" ? "Create your profile" : "Welcome back"}</h1>
+          <p className="mt-2 text-[14.5px] text-subtle">Students only. Hiring tools stay on the other side.</p>
+          <div className="mt-5 grid grid-cols-2 gap-2">
+            <Link href="/app" className="rounded-2xl border border-line bg-white px-3 py-3 text-center text-[13px] font-medium text-ink transition hover:border-ink/20">I&apos;m hiring</Link>
+            <span className="rounded-2xl bg-ink px-3 py-3 text-center text-[13px] font-medium text-white">I&apos;m looking for a job</span>
+          </div>
+          <form
+            className="mt-6 space-y-3 rounded-3xl border border-line bg-white p-5 shadow-soft"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submit();
+            }}
+          >
+            {mode === "signup" && (
+              <label className="block">
+                <span className="text-[12.5px] font-medium text-ink-2">Name</span>
+                <input value={name} onChange={(e) => setName(e.target.value)} required className={`${fieldClass} mt-1.5`} />
+              </label>
+            )}
+            <label className="block">
+              <span className="text-[12.5px] font-medium text-ink-2">Email</span>
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className={`${fieldClass} mt-1.5`} />
+            </label>
+            <label className="block">
+              <span className="text-[12.5px] font-medium text-ink-2">Password</span>
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} className={`${fieldClass} mt-1.5`} />
+            </label>
+            {error && <p className="text-[13px] text-bad">{error}</p>}
+            <button className={`${btn.primary} w-full`} type="submit">{mode === "signup" ? "Sign up" : "Log in"}</button>
+            <button type="button" className={`${btn.ghost} w-full`} onClick={() => setMode(mode === "signup" ? "login" : "signup")}>
+              {mode === "signup" ? "I already have an account" : "Create an account"}
+            </button>
+          </form>
+          {!isLiveApi() && (
+            <button
+              type="button"
+              className={`${btn.secondary} mt-3 w-full`}
+              onClick={() => {
+                void login("aarav.shah@example.com", "demo1234").then(() => router.push("/student"));
+              }}
+            >
+              Continue as Aarav Shah (demo)
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="relative hidden overflow-hidden bg-ink lg:block">
+        <div className="absolute inset-0 opacity-[0.08] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:22px_22px]" />
+        <div className="absolute -right-32 -top-32 size-[520px] rounded-full bg-[radial-gradient(closest-side,rgba(143,132,255,0.4),transparent)]" />
+        <div className="relative flex h-full flex-col justify-between p-12 text-white">
+          <p className="max-w-md text-[34px] font-semibold leading-[1.08] tracking-[-0.045em]">Get hired on proof, not just your CV.</p>
+          <ul className="max-w-sm space-y-3">
+            {BENEFITS.map((line) => (
+              <li key={line} className="flex items-center gap-2.5 text-[14.5px] text-white/80">
+                <span className="grid size-6 place-items-center rounded-full bg-white/10"><Check className="size-3.5" /></span>
+                {line}
+              </li>
+            ))}
+          </ul>
+          <p className="flex items-center gap-1.5 text-[12.5px] text-white/55">
+            <ShieldCheck className="size-4" /> Your profile is shared only when you turn on open to work.
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

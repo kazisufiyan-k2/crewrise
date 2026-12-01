@@ -1,20 +1,30 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { MapPin, Search } from "lucide-react";
 import { btn } from "@/components/app/btn";
-import { apply, liveNotices, roles, signedIn, type RoleMatch } from "@/lib/student-portal/client";
+import { Card } from "@/components/app/page-header";
+import { Pill } from "@/components/common/status";
+import { AgentNote, fieldClass, StrengthRing } from "@/components/student/ui";
+import { isLiveApi } from "@/lib/api";
+import { COMPANY } from "@/lib/mock/company";
+import { applications, apply, getProfile, liveNotices, roles, signedIn, type Application, type Profile, type RoleMatch } from "@/lib/student-portal/client";
 
 export default function StudentHome() {
   const router = useRouter();
   const [list, setList] = useState<RoleMatch[]>([]);
-  const [notes, setNotes] = useState<{ id: string; text: string }[]>([]);
+  const [apps, setApps] = useState<Application[]>([]);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [query, setQuery] = useState("");
   const [error, setError] = useState("");
+  const [company, setCompany] = useState(isLiveApi() ? "Hiring team" : COMPANY.name);
 
   const load = () => {
     roles().then(setList).catch((err) => setError(err.message));
-    liveNotices().then(setNotes).catch(() => {});
+    applications().then(setApps).catch(() => {});
+    getProfile().then(setProfile).catch(() => {});
+    liveNotices().catch(() => {});
   };
 
   useEffect(() => {
@@ -23,59 +33,96 @@ export default function StudentHome() {
       return;
     }
     load();
+    if (!isLiveApi()) return;
+    const base = process.env.NEXT_PUBLIC_API_URL;
+    fetch(`${base}/company`)
+      .then((r) => r.json())
+      .then((c) => {
+        if (c && typeof c.name === "string" && c.name) setCompany(c.name);
+      })
+      .catch(() => {});
   }, [router]);
+  const q = query.trim().toLowerCase();
+  const shown = list.filter((r) => !q || `${r.title} ${r.location}`.toLowerCase().includes(q));
+  const passed = apps.filter((a) => a.score != null).length;
+  const shortlisted = apps.filter((a) => a.status !== "rejected").length;
+  const matches = list.filter((r) => r.match >= 70).length;
+  const next = profile?.strength.next || (shown.find((r) => !r.applied) ? "Apply to a role that matches your skills." : "Your profile is ready.");
 
   return (
-    <div data-testid="student-dashboard" className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">Open roles</h1>
-        <p className="mt-1 text-[13px] text-subtle">Match is against the skills on your profile. Applying adds you to that shortlist.</p>
+    <div data-testid="student-dashboard" className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-[26px] font-semibold tracking-[-0.04em] text-ink">Hello{profile?.name ? `, ${profile.name.split(" ")[0]}` : ""}</h1>
+          <p className="mt-1 text-[13.5px] text-subtle">Next: {next}</p>
+        </div>
+        {profile && <StrengthRing score={profile.strength.score} />}
       </div>
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        {[
+          ["Applications", apps.length],
+          ["Shortlisted", shortlisted],
+          ["Tests passed", passed],
+          ["Strong matches", matches],
+        ].map(([label, n]) => (
+          <Card key={String(label)} className="px-4 py-3">
+            <p className="text-[12px] text-subtle">{label}</p>
+            <p className="mt-1 text-[22px] font-semibold tracking-tight text-ink">{n}</p>
+          </Card>
+        ))}
+      </div>
+      {profile && <AgentNote agent="rise" title="Rise agent tip" text={next} />}
       {error && <p className="text-[13px] text-bad">{error}</p>}
-      {notes.slice(0, 3).map((n) => (
-        <p key={n.id} className="rounded-xl border border-line bg-white px-3 py-2 text-[13px]">{n.text}</p>
-      ))}
-      <ul className="space-y-2">
-        {list.map((role) => (
-          <li key={role.jobId} className="rounded-2xl border border-line bg-white p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-[15px] font-semibold">{role.title}</p>
-                <p className="text-[12px] text-subtle">{role.location}</p>
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search roles or cities" className={`${fieldClass} pl-9`} />
+      </div>
+      <ul className="grid gap-3 md:grid-cols-2">
+        {shown.map((role) => (
+          <li key={role.jobId}>
+            <Card className="flex h-full flex-col p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[12px] text-subtle">{company}</p>
+                  <p className="truncate text-[15px] font-semibold text-ink">{role.title}</p>
+                  <p className="mt-0.5 flex items-center gap-1 text-[12px] text-subtle"><MapPin className="size-3.5" /> {role.location || "Remote"}</p>
+                </div>
+                <Pill tone={role.match >= 80 ? "green" : "brand"}>{role.match}%</Pill>
               </div>
-              <p className="text-[13px] font-semibold">{role.match}%</p>
-            </div>
-            {role.missing.length > 0 && (
-              <ul className="mt-2 space-y-1 text-[13px] text-ink-2">
-                {role.missing.map((m) => (
-                  <li key={m.skill}>
-                    Add {m.skill} to raise this match.{" "}
-                    {m.links.map((l, i) => (
+              {role.missing.length > 0 && (
+                <div className="mt-3 space-y-1.5">
+                  <div className="flex flex-wrap gap-1">
+                    {role.missing.map((m) => (
+                      <Pill key={m.skill} tone="gray" className="h-5 px-2 text-[10.5px]">{m.skill}</Pill>
+                    ))}
+                  </div>
+                  <p className="text-[12px] text-ink-2">
+                    Add {role.missing[0].skill} to raise this match.{" "}
+                    {role.missing[0].links.map((l, i) => (
                       <span key={l.url}>
                         {i > 0 ? " · " : ""}
                         <a href={l.url} className="underline" target="_blank" rel="noreferrer">{l.title}</a>
                       </span>
                     ))}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <button
-              type="button"
-              className={`${btn.secondary} mt-3`}
-              disabled={role.applied}
-              onClick={async () => {
-                await apply(role.jobId);
-                load();
-              }}
-            >
-              {role.applied ? "Applied" : "Apply"}
-            </button>
+                  </p>
+                </div>
+              )}
+              <button
+                type="button"
+                className={`${btn.secondary} mt-3 w-fit`}
+                disabled={role.applied}
+                onClick={async () => {
+                  await apply(role.jobId);
+                  load();
+                }}
+              >
+                {role.applied ? "Applied" : "Apply"}
+              </button>
+            </Card>
           </li>
         ))}
-        {list.length === 0 && <li className="text-[13px] text-subtle">No open roles match your target yet. Complete your profile first.</li>}
+        {shown.length === 0 && <li className="text-[13px] text-subtle">No open roles match that search. Complete your profile first.</li>}
       </ul>
-      <Link href="/student/applications" className="text-[13px] font-medium underline">Application status</Link>
     </div>
   );
 }
