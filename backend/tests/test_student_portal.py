@@ -101,6 +101,12 @@ def test_profile_fields_phone_and_cv_layout(client):
     headers = {"Authorization": f"Bearer {token}"}
     bad = client.put("/student-portal/profile", json={"phone": "123"}, headers=headers)
     assert bad.status_code == 400
+    bad_link = client.put(
+        "/student-portal/profile",
+        json={"projects": [{"name": "Demo", "github": "github.com/nope"}]},
+        headers=headers,
+    )
+    assert bad_link.status_code == 400
     saved = client.put(
         "/student-portal/profile",
         json={

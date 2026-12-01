@@ -9,7 +9,8 @@ import { Pill } from "@/components/common/status";
 import { AgentNote, fieldClass, StrengthRing } from "@/components/student/ui";
 import { isLiveApi } from "@/lib/api";
 import { COMPANY } from "@/lib/mock/company";
-import { applications, apply, getProfile, liveNotices, roles, signedIn, type Application, type Profile, type RoleMatch } from "@/lib/student-portal/client";
+import { toast } from "sonner";
+import { applications, apply, getProfile, liveNotices, roles, saveProfile, signedIn, type Application, type Profile, type RoleMatch } from "@/lib/student-portal/client";
 
 export default function StudentHome() {
   const router = useRouter();
@@ -17,6 +18,7 @@ export default function StudentHome() {
   const [apps, setApps] = useState<Application[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [query, setQuery] = useState("");
+  const [savedOnly, setSavedOnly] = useState(false);
   const [error, setError] = useState("");
   const [company, setCompany] = useState(isLiveApi() ? "Hiring team" : COMPANY.name);
 
@@ -43,7 +45,8 @@ export default function StudentHome() {
       .catch(() => {});
   }, [router]);
   const q = query.trim().toLowerCase();
-  const shown = list.filter((r) => !q || `${r.title} ${r.location}`.toLowerCase().includes(q));
+  const savedIds = new Set(profile?.savedRoles || []);
+  const shown = list.filter((r) => (!q || `${r.title} ${r.location}`.toLowerCase().includes(q)) && (!savedOnly || savedIds.has(r.jobId)));
   const passed = apps.filter((a) => a.score != null).length;
   const shortlisted = apps.filter((a) => a.status !== "rejected").length;
   const matches = list.filter((r) => r.match >= 70).length;
@@ -87,6 +90,7 @@ export default function StudentHome() {
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search roles or cities" className={`${fieldClass} pl-9`} />
+        <button type="button" className={`${btn.ghost} mt-2`} onClick={() => setSavedOnly((v) => !v)}>{savedOnly ? "All roles" : "Saved"}</button>
       </div>
       <ul className="grid gap-3 md:grid-cols-2">
         {shown.map((role) => (
@@ -118,21 +122,45 @@ export default function StudentHome() {
                   </p>
                 </div>
               )}
-              <button
-                type="button"
-                className={`${btn.secondary} mt-3 w-fit`}
-                disabled={role.applied}
-                onClick={async () => {
-                  await apply(role.jobId);
-                  load();
-                }}
-              >
-                {role.applied ? "Applied" : "Apply"}
-              </button>
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  className={btn.secondary}
+                  disabled={role.applied}
+                  onClick={async () => {
+                    try {
+                      await apply(role.jobId);
+                      toast.success("Applied. You are on that shortlist.");
+                      load();
+                    } catch (err) {
+                      toast.error(err instanceof Error ? err.message : "Could not apply.");
+                    }
+                  }}
+                >
+                  {role.applied ? "Applied" : "Apply"}
+                </button>
+                <button
+                  type="button"
+                  className={btn.ghost}
+                  onClick={async () => {
+                    if (!profile) return;
+                    const has = savedIds.has(role.jobId);
+                    const savedRoles = has ? (profile.savedRoles || []).filter((id) => id !== role.jobId) : [...(profile.savedRoles || []), role.jobId];
+                    try {
+                      setProfile(await saveProfile({ ...profile, savedRoles }));
+                      toast.success(has ? "Removed from saved roles" : "Role saved");
+                    } catch (err) {
+                      toast.error(err instanceof Error ? err.message : "Could not save that role.");
+                    }
+                  }}
+                >
+                  {savedIds.has(role.jobId) ? "Saved" : "Save"}
+                </button>
+              </div>
             </Card>
           </li>
         ))}
-        {shown.length === 0 && <li className="text-[13px] text-subtle">No open roles match that search. Complete your profile first.</li>}
+        {shown.length === 0 && <li className="rounded-2xl border border-dashed border-line bg-white px-4 py-6 text-[13px] text-subtle">No roles here yet. Finish your profile, or clear the search, then Apply on a match.</li>}
       </ul>
     </div>
   );

@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, Mail, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Logo } from "@/components/brand/logo";
 import { Mascot } from "@/components/crew/mascot";
+import { login } from "@/lib/student-portal/client";
 
 function GoogleIcon() {
   return (
@@ -41,6 +42,22 @@ export default function LoginPage() {
           <div className="mt-4 grid grid-cols-2 gap-2">
             <Link href="/app" className="rounded-2xl border border-line bg-white px-3 py-3 text-[13px] font-medium text-ink">I&apos;m hiring</Link>
             <Link href="/student/login" className="rounded-2xl border border-line bg-white px-3 py-3 text-[13px] font-medium text-ink">I&apos;m looking for a job</Link>
+          </div>
+          <p className="mt-3 text-[12.5px] text-subtle">This is a demo. Judges can jump in, or sign up themselves.</p>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              className="rounded-2xl border border-line bg-white px-3 py-2.5 text-center text-[12.5px] font-medium text-ink"
+              onClick={() => {
+                void login("aarav.shah@example.com", "demo1234").then(() => {
+                  document.cookie = "rc_role=student; path=/; max-age=1209600";
+                  router.push("/student");
+                }).catch(() => toast.error("Demo student is not available"));
+              }}
+            >
+              Try demo as student
+            </button>
+            <Link href="/app" className="rounded-2xl border border-line bg-white px-3 py-2.5 text-center text-[12.5px] font-medium text-ink">Try demo as hiring team</Link>
           </div>
 
           <button

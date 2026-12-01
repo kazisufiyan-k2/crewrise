@@ -65,8 +65,8 @@ export function signedIn() {
 }
 
 export interface Edu { school: string; degree: string; branch: string; year: string; cgpa: string }
-export interface Gig { company: string; role: string; dates: string; description: string }
-export interface Project { title: string; link: string; tech: string; description: string }
+export interface Gig { company: string; role: string; dates: string; description: string; type?: string; start?: string; end?: string; location?: string }
+export interface Project { title: string; link: string; tech: string; description: string; name?: string; overview?: string; github?: string; live?: string; dates?: string }
 export interface Cert { name: string; issuer: string; year: string }
 
 export interface Profile {
@@ -96,7 +96,9 @@ export interface Profile {
   tips?: string[];
   hiredRole?: string;
   proof: { ok: boolean; note: string; skills: { name: string; evidence: string }[] } | null;
-  strength: { score: number; next: string };
+  strength: { score: number; next: string; items?: { label: string; done: boolean }[] };
+  savedRoles?: string[];
+  skillLevels?: Record<string, string>;
 }
 
 export async function getProfile(): Promise<Profile> {
@@ -132,13 +134,14 @@ function toProfile(stu: DemoStudent): Profile {
   const labels = ["Add your name", "Upload a CV so skills can be read", "Add skills", "Add a public GitHub link", "Add a LinkedIn link", "Add your city", "Add a target role", "Add availability or notice period", "Turn on open to work"];
   const done = checks.filter(Boolean).length;
   const next = labels[checks.findIndex((ok) => !ok)] || "Profile is ready for matching";
+  const items = labels.map((label, i) => ({ label, done: Boolean(checks[i]) }));
   const tips = [
     stu.education?.school ? "" : "Add your college, degree and branch.",
     stu.headline ? "" : "Add a one-line headline for the roles you want.",
     stu.phone ? "" : "Add a WhatsApp number. Hiring teams see it only after you are shortlisted.",
     next,
   ].filter(Boolean);
-  return { ...stu, strength: { score: Math.round((100 * done) / checks.length), next }, proof: stu.proof, tips };
+  return { ...stu, strength: { score: Math.round((100 * done) / checks.length), next, items }, proof: stu.proof, tips };
 }
 
 export async function uploadCv(input: { name: string; kind: string; text: string; fileBase64: string }) {

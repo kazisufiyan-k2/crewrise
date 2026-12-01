@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileUp, X } from "lucide-react";
 import { btn } from "@/components/app/btn";
-import { JobMatch } from "@/components/student/job-match";
+import Link from "next/link";
 import { AgentNote, Field, fieldClass } from "@/components/student/ui";
+import { toast } from "sonner";
 import { downloadCv, getProfile, polishCv, runProof, saveProfile, signedIn, uploadCv, type Profile } from "@/lib/student-portal/client";
 import { readResumeFile } from "@/lib/student/parse-file";
 
@@ -56,8 +57,11 @@ export default function ProfilePage() {
       const next = await saveProfile({ ...profile, ...extra });
       setProfile(next);
       setSaved(next);
+      toast.success("Profile saved");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save.");
+      const message = err instanceof Error ? err.message : "Could not save.";
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }
@@ -67,7 +71,14 @@ export default function ProfilePage() {
     <div data-testid="student-profile" className="bg-white">
       <div className="border-b border-line pb-4">
         <h1 className="text-[22px] font-semibold tracking-[-0.03em] text-ink">Profile</h1>
-        <p className="mt-1 text-[13px] text-subtle">What hiring teams see after you turn on open to work.</p>
+        <p className="mt-1 text-[13px] text-subtle">What hiring teams see after you turn on open to work. Strength {profile.strength.score}%.</p>
+        {profile.strength.items && (
+          <ul className="mt-3 grid gap-1 sm:grid-cols-2">
+            {profile.strength.items.map((item) => (
+              <li key={item.label} className="text-[12.5px] text-ink-2">{item.done ? "Done" : "To do"} · {item.label}</li>
+            ))}
+          </ul>
+        )}
         {profile.hiredRole && !profile.openToWork && (
           <p className="mt-2 text-[13px] font-medium text-ink">You&apos;re hired at {profile.hiredRole}. Turn open to work back on when you want to be found again.</p>
         )}
@@ -95,40 +106,42 @@ export default function ProfilePage() {
           <Field label="CGPA, optional"><input className={fieldClass} value={edu.cgpa} onChange={(e) => set({ education: { ...edu, cgpa: e.target.value } })} /></Field>
         </div>
       </Row>
-      <Row title="Experience" hint="Internships and jobs you actually did.">
+      <Row title="Experience" hint="Internships and jobs you actually did. Bullets go in the description.">
         {(profile.experience || []).map((row, i) => (
-          <div key={i} className="grid gap-2 sm:grid-cols-2">
-            {(["company", "role", "dates", "description"] as const).map((key) => (
-              <Field key={key} label={key}><input className={fieldClass} value={row[key]} onChange={(e) => {
-                const experience = [...(profile.experience || [])];
-                experience[i] = { ...row, [key]: e.target.value };
-                set({ experience });
-              }} /></Field>
-            ))}
+          <div key={i} className="grid gap-2 border-b border-line pb-3 sm:grid-cols-2">
+            <Field label="Company"><input className={fieldClass} value={row.company} onChange={(e) => { const experience = [...(profile.experience || [])]; experience[i] = { ...row, company: e.target.value }; set({ experience }); }} /></Field>
+            <Field label="Role"><input className={fieldClass} value={row.role} onChange={(e) => { const experience = [...(profile.experience || [])]; experience[i] = { ...row, role: e.target.value }; set({ experience }); }} /></Field>
+            <Field label="Type"><input className={fieldClass} value={row.type || ""} placeholder="Internship, full-time or freelance" onChange={(e) => { const experience = [...(profile.experience || [])]; experience[i] = { ...row, type: e.target.value }; set({ experience }); }} /></Field>
+            <Field label="Location, optional"><input className={fieldClass} value={row.location || ""} onChange={(e) => { const experience = [...(profile.experience || [])]; experience[i] = { ...row, location: e.target.value }; set({ experience }); }} /></Field>
+            <Field label="Start month"><input className={fieldClass} value={row.start || ""} placeholder="Jun 2025" onChange={(e) => { const experience = [...(profile.experience || [])]; experience[i] = { ...row, start: e.target.value }; set({ experience }); }} /></Field>
+            <Field label="End month, or Present"><input className={fieldClass} value={row.end || ""} placeholder="Present" onChange={(e) => { const experience = [...(profile.experience || [])]; experience[i] = { ...row, end: e.target.value }; set({ experience }); }} /></Field>
+            <Field label="What you did"><input className={fieldClass} value={row.description} placeholder="One bullet per line" onChange={(e) => { const experience = [...(profile.experience || [])]; experience[i] = { ...row, description: e.target.value }; set({ experience }); }} /></Field>
           </div>
         ))}
-        <button type="button" className={btn.ghost} onClick={() => set({ experience: [...(profile.experience || []), { company: "", role: "", dates: "", description: "" }] })}>Add internship</button>
+        <button type="button" className={btn.ghost} onClick={() => set({ experience: [...(profile.experience || []), { company: "", role: "", type: "Internship", start: "", end: "Present", location: "", dates: "", description: "" }] })}>Add internship</button>
       </Row>
-      <Row title="Projects" hint="A title, link and the tools you used.">
+      <Row title="Projects" hint="Name, a short overview, and links that start with https://.">
         {(profile.projects || []).map((row, i) => (
-          <div key={i} className="grid gap-2 sm:grid-cols-2">
-            {(["title", "link", "tech", "description"] as const).map((key) => (
-              <Field key={key} label={key}><input className={fieldClass} value={row[key]} onChange={(e) => {
-                const projects = [...(profile.projects || [])];
-                projects[i] = { ...row, [key]: e.target.value };
-                set({ projects });
-              }} /></Field>
-            ))}
+          <div key={i} className="grid gap-2 border-b border-line pb-3 sm:grid-cols-2">
+            <Field label="Name"><input className={fieldClass} value={row.name || row.title || ""} onChange={(e) => { const projects = [...(profile.projects || [])]; projects[i] = { ...row, name: e.target.value, title: e.target.value }; set({ projects }); }} /></Field>
+            <Field label="Tech"><input className={fieldClass} value={row.tech} placeholder="Python, React" onChange={(e) => { const projects = [...(profile.projects || [])]; projects[i] = { ...row, tech: e.target.value }; set({ projects }); }} /></Field>
+            <Field label="Overview"><input className={fieldClass} value={row.overview || row.description || ""} onChange={(e) => { const projects = [...(profile.projects || [])]; projects[i] = { ...row, overview: e.target.value, description: e.target.value }; set({ projects }); }} /></Field>
+            <Field label="Dates, optional"><input className={fieldClass} value={row.dates || ""} onChange={(e) => { const projects = [...(profile.projects || [])]; projects[i] = { ...row, dates: e.target.value }; set({ projects }); }} /></Field>
+            <Field label="GitHub URL"><input className={fieldClass} value={row.github || ""} placeholder="https://github.com/..." onChange={(e) => { const projects = [...(profile.projects || [])]; projects[i] = { ...row, github: e.target.value }; set({ projects }); }} /></Field>
+            <Field label="Live URL, optional"><input className={fieldClass} value={row.live || ""} placeholder="https://" onChange={(e) => { const projects = [...(profile.projects || [])]; projects[i] = { ...row, live: e.target.value }; set({ projects }); }} /></Field>
           </div>
         ))}
-        <button type="button" className={btn.ghost} onClick={() => set({ projects: [...(profile.projects || []), { title: "", link: "", tech: "", description: "" }] })}>Add project</button>
+        <button type="button" className={btn.ghost} onClick={() => set({ projects: [...(profile.projects || []), { name: "", title: "", overview: "", description: "", tech: "", github: "", live: "", link: "", dates: "" }] })}>Add project</button>
       </Row>
       <Row title="Skills" hint="Press Enter to add one. Rise will not invent skills for you.">
         <div className="flex flex-wrap gap-1">
           {profile.skills.map((s) => (
-            <button key={s} type="button" className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-2 py-1 text-[12px] transition hover:border-ink/30" onClick={() => set({ skills: profile.skills.filter((x) => x !== s) })}>
-              {s} <X className="size-3" />
-            </button>
+            <span key={s} className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-2 py-1 text-[12px]">
+              <button type="button" className="inline-flex items-center gap-1" onClick={() => set({ skills: profile.skills.filter((x) => x !== s) })}>{s} <X className="size-3" /></button>
+              <select aria-label={`${s} level`} className="bg-transparent text-[11px] text-subtle" value={(profile.skillLevels || {})[s] || "Working"} onChange={(e) => set({ skillLevels: { ...(profile.skillLevels || {}), [s]: e.target.value } })}>
+                {["Learning", "Working", "Strong"].map((level) => <option key={level}>{level}</option>)}
+              </select>
+            </span>
           ))}
         </div>
         <Field label="Add a skill">
@@ -218,7 +231,7 @@ export default function ProfilePage() {
           <button type="button" className={btn.ghost} onClick={async () => setProfile(await runProof())}>Check GitHub</button>
         </div>
         {(profile.tips || []).length > 0 && <AgentNote agent="rise" title="Rise" text={profile.tips!.join(" ")} />}
-        <JobMatch resumeText={profile.cvText || [profile.name, profile.headline, ...(profile.skills || [])].filter(Boolean).join("\n")} />
+        <Link href="/student/cv" className="text-[13px] font-medium text-ink underline">Open CV & Match</Link>
       </Row>
       {error && <p className="py-3 text-[13px] text-bad">{error}</p>}
       <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-end gap-2 border-t border-line bg-white px-4 py-3 md:-mx-8 md:px-8">

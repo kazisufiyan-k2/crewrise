@@ -207,6 +207,8 @@ def _blank_profile(name: str) -> dict[str, Any]:
         "cvNote": "",
         "cvChoice": "",
         "hiredRole": "",
+        "savedRoles": [],
+        "skillLevels": {},
         "proof": None,
     }
 
@@ -236,6 +238,15 @@ def _lists(patch: dict[str, Any], key: str, fields: tuple[str, ...], limit: int)
     return [row for row in out if any(row.values())]
 
 
+def _http_url(value: str) -> str:
+    text = (value or "").strip()
+    if not text:
+        return ""
+    if not re.match(r"^https?://[^\s]+$", text):
+        raise ValueError("Project links must start with http:// or https://.")
+    return text[:300]
+
+
 def normalize_phone(raw: str) -> str:
     digits = re.sub(r"\D", "", raw or "")
     if digits.startswith("91") and len(digits) == 12:
@@ -257,12 +268,17 @@ def save_profile(user_id: str, patch: dict[str, Any]) -> dict[str, Any]:
     if "education" in patch and isinstance(patch["education"], dict):
         current["education"] = {k: str(patch["education"].get(k) or "").strip()[:120] for k in ("school", "degree", "branch", "year", "cgpa")}
     for key, fields, limit in (
-        ("experience", ("company", "role", "dates", "description"), 8),
-        ("projects", ("title", "link", "tech", "description"), 8),
+        ("experience", ("company", "role", "type", "start", "end", "location", "dates", "description"), 8),
+        ("projects", ("name", "title", "overview", "description", "tech", "github", "live", "link", "dates"), 8),
         ("certifications", ("name", "issuer", "year"), 8),
     ):
         rows = _lists(patch, key, fields, limit)
         if rows is not None:
+            if key == "projects":
+                for row in rows:
+                    for link_key in ("github", "live", "link"):
+                        if row.get(link_key):
+                            row[link_key] = _http_url(row[link_key])
             current[key] = rows
     if "skills" in patch and isinstance(patch["skills"], list):
         current["skills"] = [str(s).strip() for s in patch["skills"] if str(s).strip()][:20]
@@ -270,6 +286,10 @@ def save_profile(user_id: str, patch: dict[str, Any]) -> dict[str, Any]:
         current["targets"] = [str(s).strip() for s in patch["targets"] if str(s).strip()][:8]
     if "openToWork" in patch:
         current["openToWork"] = bool(patch["openToWork"])
+    if "savedRoles" in patch and isinstance(patch["savedRoles"], list):
+        current["savedRoles"] = [str(s).strip() for s in patch["savedRoles"] if str(s).strip()][:30]
+    if "skillLevels" in patch and isinstance(patch["skillLevels"], dict):
+        current["skillLevels"] = {str(k)[:40]: str(v)[:20] for k, v in list(patch["skillLevels"].items())[:20]}
     if patch.get("cvText"):
         current["cvText"] = str(patch["cvText"])[:20000]
         from app.fixtures.skills import SKILLS, mentions
@@ -340,7 +360,7 @@ def strength(data: dict[str, Any]) -> dict[str, Any]:
     ]
     done = sum(1 for _, ok, _ in checks if ok)
     nxt = next((label for _, ok, label in checks if not ok), "Profile is ready for matching")
-    return {"score": round(100 * done / len(checks)), "next": nxt}
+    return {"score": round(100 * done / len(checks)), "next": nxt, "items": [{"label": label, "done": ok} for _, ok, label in checks]}
 
 
 def github_login(url: str) -> str | None:
@@ -882,6 +902,7 @@ def shared_for_hr(user_id: str) -> dict[str, Any] | None:
         "headline": data.get("headline") or "",
         "about": data.get("about") or "",
         "skills": data.get("skills") or [],
+        "skillLevels": data.get("skillLevels") or {},
         "verified": (data.get("proof") or {}).get("skills") or [],
         "github": data.get("github") or "",
         "linkedin": data.get("linkedin") or "",

@@ -19,8 +19,8 @@ export interface DemoStudent {
   about?: string;
   phone?: string;
   education?: { school: string; degree: string; branch: string; year: string; cgpa: string };
-  experience?: { company: string; role: string; dates: string; description: string }[];
-  projects?: { title: string; link: string; tech: string; description: string }[];
+  experience?: { company: string; role: string; dates: string; description: string; type?: string; start?: string; end?: string; location?: string }[];
+  projects?: { title: string; link: string; tech: string; description: string; name?: string; overview?: string; github?: string; live?: string; dates?: string }[];
   certifications?: { name: string; issuer: string; year: string }[];
   languages?: string[];
   cvName?: string;

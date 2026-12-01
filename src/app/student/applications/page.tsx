@@ -24,6 +24,7 @@ export function ApplicationCard({ app }: { app: Application }) {
         <div>
           <p className="text-[15px] font-semibold text-ink">{app.role}</p>
           <p className="text-[12px] capitalize text-subtle">{app.status.replaceAll("_", " ")}</p>
+          {app.deadlineAt && <p className="text-[12px] text-subtle">Task deadline {ist(app.deadlineAt)}</p>}
         </div>
         <Link href={`/student/applications/${app.id}`} className="text-[13px] font-medium text-ink underline">Open</Link>
       </div>

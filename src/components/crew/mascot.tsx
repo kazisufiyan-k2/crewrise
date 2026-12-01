@@ -47,6 +47,7 @@ interface MascotProps {
   className?: string;
   shadow?: boolean;
   priority?: boolean;
+  still?: boolean;
 }
 
 /**
@@ -54,7 +55,7 @@ interface MascotProps {
  * idle: slow breathing bob. thinking: slow head tilt.
  * working: quick busy bob. happy: jump with sparkles.
  */
-export function Mascot({ agent, mood = "idle", size = 160, className, shadow = true, priority }: MascotProps) {
+export function Mascot({ agent, mood = "idle", size = 160, className, shadow = true, priority, still = false }: MascotProps) {
   const a = AGENTS[agent];
   const m = moodMotion[mood];
   const src = mood === "happy" ? a.img.happy : a.img.working;
@@ -71,8 +72,8 @@ export function Mascot({ agent, mood = "idle", size = 160, className, shadow = t
       <motion.div
         key={mood}
         className="absolute inset-x-0 bottom-[4%] top-0 origin-bottom"
-        animate={m.animate}
-        transition={m.transition}
+        animate={still ? undefined : m.animate}
+        transition={still ? undefined : m.transition}
       >
         <Image
           src={src}

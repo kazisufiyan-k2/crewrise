@@ -3,16 +3,19 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Bell, Briefcase, ClipboardList, LogOut, UserRound } from "lucide-react";
+import { Bell, Briefcase, ClipboardList, FileText, LogOut, UserRound } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
+import { AgentAvatar } from "@/components/crew/agent-avatar";
+import type { AgentId } from "@/lib/types";
 import { getProfile, liveNotices, logout, signedIn } from "@/lib/student-portal/client";
 import { cn } from "@/lib/utils";
 
-const LINKS = [
-  { href: "/student", label: "Roles", icon: Briefcase, match: (p: string) => p === "/student" },
-  { href: "/student/applications", label: "Applications", icon: ClipboardList, match: (p: string) => p.startsWith("/student/applications") },
-  { href: "/student/profile", label: "Profile", icon: UserRound, match: (p: string) => p.startsWith("/student/profile") },
-  { href: "/student/notifications", label: "Notifications", icon: Bell, match: (p: string) => p.startsWith("/student/notifications") },
+const LINKS: { href: string; label: string; icon: typeof Briefcase; agent?: AgentId; match: (p: string) => boolean }[] = [
+  { href: "/student", label: "Roles", icon: Briefcase, agent: "scout", match: (p) => p === "/student" },
+  { href: "/student/cv", label: "CV & Match", icon: FileText, agent: "rise", match: (p) => p.startsWith("/student/cv") },
+  { href: "/student/applications", label: "Applications", icon: ClipboardList, agent: "captain", match: (p) => p.startsWith("/student/applications") },
+  { href: "/student/profile", label: "Profile", icon: UserRound, agent: "proof", match: (p) => p.startsWith("/student/profile") },
+  { href: "/student/notifications", label: "Notifications", icon: Bell, match: (p) => p.startsWith("/student/notifications") },
 ];
 
 const SEEN = "risecrew-note-seen";
@@ -81,12 +84,12 @@ export function StudentShell({ authed, children }: { authed: boolean; children: 
         key={l.href}
         href={l.href}
         className={cn(
-          "relative flex h-9 items-center gap-2.5 rounded-xl text-[13.5px] font-medium transition-colors",
+          "group relative flex h-9 items-center gap-2.5 rounded-xl text-[13.5px] font-medium transition-colors",
           compact ? "shrink-0 px-3" : "px-2.5",
-          active ? "border border-line bg-white text-ink shadow-soft" : "text-subtle hover:-translate-y-px hover:bg-white hover:text-ink hover:shadow-soft",
+          active ? "border-l-2 border-rise bg-rise-soft text-ink" : "border-l-2 border-transparent text-subtle hover:-translate-y-px hover:bg-white hover:text-ink",
         )}
       >
-        <l.icon className="size-4" strokeWidth={active ? 2.2 : 1.8} />
+        {l.agent ? <AgentAvatar agent={l.agent} size="xs" className="transition group-hover:-translate-y-px" /> : <l.icon className="size-4" strokeWidth={active ? 2.2 : 1.8} />}
         <span>{l.label}</span>
         {l.href === "/student/notifications" && unread > 0 && (
           <span className="grid size-5 place-items-center rounded-full bg-brand text-[10.5px] font-bold text-white">{unread}</span>

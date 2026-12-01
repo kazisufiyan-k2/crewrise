@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, BookOpen, Check, CircleAlert, CircleHelp, CircleX, Download, FileText, FileType2, Lock, Plus, RotateCcw, ShieldCheck, Sparkles, UploadCloud, X } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { btn } from "@/components/app/btn";
 import { Card, PageHeader } from "@/components/app/page-header";
@@ -13,6 +13,7 @@ import { AgentPill, BusyLabel } from "@/components/crew/agent-pill";
 import { Mascot } from "@/components/crew/mascot";
 import { ResumePaper } from "@/components/student/resume-paper";
 import { isLiveApi, matchResume, rewriteResume } from "@/lib/api";
+import { getProfile, roles, saveProfile, signedIn } from "@/lib/student-portal/client";
 import { analyze, type Analysis, type SkillResult } from "@/lib/student/analyze";
 import { buildLearningPlan } from "@/lib/student/learn";
 import { readResumeFile } from "@/lib/student/parse-file";
@@ -71,6 +72,11 @@ export default function StudentPage() {
   const [second, setSecond] = useState<Analysis | null>(null);
   const [dl, setDl] = useState<null | "pdf" | "docx">(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [openRoles, setOpenRoles] = useState<{ title: string; location: string }[]>([]);
+  useEffect(() => {
+    if (!signedIn()) return;
+    roles().then((list) => setOpenRoles(list.map((r) => ({ title: r.title, location: r.location })))).catch(() => {});
+  }, []);
 
   const additions: Addition[] = useMemo(
     () => Object.entries(decisions).filter(([, d]) => d.kind === "have").map(([skillId, d]) => ({ skillId, proof: d.kind === "have" ? d.proof : "" })),
@@ -148,6 +154,17 @@ export default function StudentPage() {
         else setSecond({ ...analyze(a, jd), match: remote.match });
       } else {
         setSecond(analyze(a, jd));
+      }
+      if (signedIn()) {
+        const names = additions.map((item) => SKILL_BY_ID[item.skillId]?.name).filter(Boolean) as string[];
+        const current = await getProfile().catch(() => null);
+        if (current) {
+          await saveProfile({
+            ...current,
+            skills: [...new Set([...current.skills, ...names])],
+            cvText: resumeToText(a),
+          }).catch(() => {});
+        }
       }
       setStep(3);
       window.scrollTo({ top: 0 });
@@ -257,6 +274,15 @@ export default function StudentPage() {
                   <h2 className="text-[15px] font-semibold text-ink">2. The job post</h2>
                   <span className="text-[12px] text-subtle">Paste the full post</span>
                 </div>
+                {openRoles.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {openRoles.slice(0, 4).map((role) => (
+                      <button key={role.title + role.location} type="button" className={btn.secondary} onClick={() => setJd(`${role.title}\n${role.location}\nRequirements: the skills listed for this role.`)}>
+                        {role.title}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <textarea
                   value={jd}
                   onChange={(e) => setJd(e.target.value)}

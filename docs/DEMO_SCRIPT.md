@@ -14,6 +14,18 @@ Company on the board can stay as Demo Co., or open **Company** once and set the 
 
 WhatsApp, if a number is saved, is a `wa.me` link with the text filled in. LinkedIn is only the profile URL. Do not promise a paid WhatsApp or LinkedIn API.
 
+## Judge guide
+
+Open `/login` or `/student/login`. This is a demo. Judges can sign up themselves, or use the one-click buttons.
+
+- **Try demo as student** logs in as Aarav Shah (`aarav.shah@example.com`, password `demo1234`) with a seeded profile.
+- **Try demo as hiring team** opens the hiring demo at `/app`. No login.
+
+Two minutes:
+
+1. Student: open Roles, then CV & Match. Load a sample, check the match, choose I have this, and rewrite. The preview updates. Download PDF or Word.
+2. Hiring: from Home, ask for an AI engineer, approve the plan, and shortlist. Send a work test, open the submit link, run AI review, pass both rounds, send the offer, and confirm joined.
+
 ## Student side
 
 Log in at `/login` and choose **I'm looking for a job**, or open `/student/login`.
