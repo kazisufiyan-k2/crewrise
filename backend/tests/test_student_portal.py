@@ -70,7 +70,7 @@ def test_proof_does_not_invent_and_apply_shortlists(client, monkeypatch):
     ai = next(j for j in jobs if "AI" in j["title"])
     applied = client.post("/student-portal/apply", json={"jobId": ai["id"]}, headers=headers)
     assert applied.status_code == 200, applied.text
-    assert applied.json()["status"] == "shortlisted"
+    assert applied.json()["status"] == "applied"
     board = client.get("/board").json()
     mine = next(c for c in board if c["id"] == applied.json()["candidateId"])
     assert "RiseCrew registered" in mine["badges"]
@@ -173,3 +173,36 @@ def test_hired_student_is_left_out_of_later_search(client):
     client.put("/student-portal/profile", json={"openToWork": True}, headers=headers)
     back = matching_candidates("AI Engineer", ["Python"], "Pune", "other-role-3")
     assert any(p.name == "Hired Student" for p in back)
+
+
+def test_demo_student_resets_on_login_and_can_withdraw(client):
+    res = client.post("/auth/login", json={"email": "aarav.shah@example.com", "password": "demo1234"})
+    assert res.status_code == 200, res.text
+    headers = {"Authorization": f"Bearer {res.json()['token']}"}
+    apps = client.get("/student-portal/applications", headers=headers).json()
+    assert {a["status"] for a in apps} == {"technical", "test_sent", "applied"}
+    profile = client.get("/student-portal/profile", headers=headers).json()
+    assert profile["certifications"] and len(profile["experience"]) == 2
+    assert 80 <= profile["strength"]["score"] < 100
+    assert all("section" in item for item in profile["strength"]["items"])
+    notes = client.get("/student-portal/notifications", headers=headers).json()
+    assert len(notes) == 4 and all(n["href"].startswith("/student/applications/") for n in notes)
+
+    pending = next(a for a in apps if a["status"] == "applied")
+    out = client.post(f"/student-portal/applications/{pending['id']}/withdraw", headers=headers)
+    assert out.status_code == 200 and out.json()["status"] == "withdrawn"
+
+    # Next login puts the story back.
+    again = client.post("/auth/login", json={"email": "aarav.shah@example.com", "password": "demo1234"}).json()
+    apps = client.get("/student-portal/applications", headers={"Authorization": f"Bearer {again['token']}"}).json()
+    assert "withdrawn" not in {a["status"] for a in apps}
+
+
+def test_roles_carry_card_details_and_hide_untitled_runs(client):
+    token = _auth(client, email="cards.student@example.com", name="Card Student")
+    headers = {"Authorization": f"Bearer {token}"}
+    client.put("/student-portal/profile", json={"targets": ["AI engineer"], "skills": ["Python"], "openToWork": True}, headers=headers)
+    rows = client.get("/student-portal/roles", headers=headers).json()
+    assert rows and all(r["title"].lower() != "new hire" for r in rows)
+    ai = next(r for r in rows if r["title"] == "AI Engineer")
+    assert ai["company"] and ai["skills"] and any(s["have"] for s in ai["skills"])

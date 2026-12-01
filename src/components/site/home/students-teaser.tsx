@@ -39,7 +39,7 @@ const STEPS: {
     agent: "captain",
     who: "Captain",
     title: "Track status to offer",
-    body: "Shortlist, task, rounds and offer, each with the date. The tracker updates when a company moves you.",
+    body: "Applied, task, review, rounds and offer, each with the date. The tracker updates when a company moves you.",
     chips: [{ label: "Shortlisted", tone: "green" }],
   },
 ];

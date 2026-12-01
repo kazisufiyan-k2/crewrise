@@ -27,15 +27,63 @@ const MOCK_DELAY = 550;
 
 const wait = (ms = MOCK_DELAY) => new Promise((r) => setTimeout(r, ms));
 
+/* Backend reachability.
+ * NEXT_PUBLIC_API_URL can be set while the FastAPI server is asleep or not
+ * started. Rather than surfacing "NetworkError" to a judge, the first call
+ * probes /health once per page load. If it does not answer, every screen
+ * quietly falls back to the same demo data used when the URL is empty.
+ */
+let apiOffline = false;
+let probe: Promise<boolean> | null = null;
+
+export function markApiOffline() {
+  if (!API_URL || apiOffline) return;
+  apiOffline = true;
+  if (typeof window !== "undefined") {
+    console.warn("RiseCrew backend is not reachable. Showing demo data.");
+    window.dispatchEvent(new Event("rc-api-offline"));
+  }
+}
+
+export function isNetworkError(err: unknown) {
+  return err instanceof TypeError || (err instanceof DOMException && (err.name === "AbortError" || err.name === "TimeoutError"));
+}
+
+/** True when the backend is configured and answered the health probe. */
+export function apiReachable(): Promise<boolean> {
+  if (!API_URL || apiOffline) return Promise.resolve(false);
+  if (typeof window === "undefined") return Promise.resolve(true);
+  if (!probe) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    probe = fetch(`${API_URL}/health`, { signal: ctrl.signal })
+      .then((r) => r.ok)
+      .catch(() => false)
+      .then((ok) => {
+        clearTimeout(timer);
+        if (!ok) markApiOffline();
+        return ok;
+      });
+  }
+  return probe;
+}
+
 async function request<T>(path: string, fallback: () => T, init?: RequestInit): Promise<T> {
-  if (!API_URL) {
-    await wait();
+  if (!(await apiReachable())) {
+    await wait(API_URL ? 0 : MOCK_DELAY);
     return structuredClone(fallback());
   }
-  const res = await fetch(`${API_URL}${path}`, {
-    ...init,
-    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+    });
+  } catch (err) {
+    if (!isNetworkError(err)) throw err;
+    markApiOffline();
+    return structuredClone(fallback());
+  }
   if (!res.ok) throw new Error(`API ${path} failed with ${res.status}`);
   return (await res.json()) as T;
 }
@@ -223,9 +271,9 @@ export const getOffice = () =>
   }));
 
 /* Live vs mock */
-export const isLiveApi = () => Boolean(API_URL);
+export const isLiveApi = () => Boolean(API_URL) && !apiOffline;
 export const eventsStreamUrl = (jobId?: string) =>
-  API_URL ? `${API_URL}/events/stream${jobId ? `?jobId=${encodeURIComponent(jobId)}` : ""}` : null;
+  isLiveApi() ? `${API_URL}/events/stream${jobId ? `?jobId=${encodeURIComponent(jobId)}` : ""}` : null;
 
 /* Student (Rise)
  * PDF and DOCX reading still happens in the browser. When NEXT_PUBLIC_API_URL
@@ -264,3 +312,6 @@ export const rewriteResume = (
   request<StudentRewriteResult>("/student/rewrite", () => {
     throw new Error("Student rewrite is handled locally when the API is not set");
   }, post({ resumeText, jobText, confirmed }));
+
+// Start the reachability probe early so sync isLiveApi() checks settle fast.
+if (typeof window !== "undefined") void apiReachable();

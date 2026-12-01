@@ -7,7 +7,7 @@
  * each step is scheduled with a timestamp so a reload picks up where it left off.
  * State is kept in localStorage so the demo survives navigation and refresh.
  */
-import { decideApproval, formatWorkTest, getWorkspace, isLiveApi, moveCandidate, sendWorkTests, startRun, type WorkspaceData } from "../api";
+import { apiReachable, decideApproval, formatWorkTest, getWorkspace, isLiveApi, moveCandidate, sendWorkTests, startRun, type WorkspaceData } from "../api";
 import { COMPANY } from "../mock/company";
 import { CANDIDATES, CANDIDATES_BY_JOB, OPENINGS } from "../mock";
 import { workspaceFor } from "../mock/workspace";
@@ -655,6 +655,7 @@ export async function createRun(input: NewRunInput): Promise<string> {
   const openingId = tpl?.id ?? inferOpening(input.request);
   let backendId: string | undefined;
   let livePlan: HireRun["livePlan"];
+  await apiReachable();
   if (isLiveApi()) {
     try {
       // Captain plans on the backend (Gemini, Groq fallback) and pauses for approval.

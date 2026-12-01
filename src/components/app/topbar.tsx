@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell, Menu, Search, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { AgentAvatar } from "@/components/crew/agent-avatar";
 import { Tip } from "@/components/common/tip";
@@ -13,11 +13,22 @@ import { TITLES } from "./nav";
 import { useHire, useHydrated } from "@/hooks/use-hire";
 import { needsOwner, nextAction } from "@/lib/hire/store";
 import { clockText } from "@/lib/hire/clock";
-import { isLiveApi } from "@/lib/api";
+import { apiReachable } from "@/lib/api";
 
 export function Topbar() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  // Same value on server and first client render; the health probe settles it after mount.
+  const [live, setLive] = useState(Boolean(process.env.NEXT_PUBLIC_API_URL));
+  useEffect(() => {
+    let alive = true;
+    void apiReachable().then((ok) => {
+      if (alive) setLive(ok);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const { setMobileOpen } = useSidebar();
   const title = TITLES.find((t) => t.test(path))?.title ?? "RiseCrew";
   const s = useHire();
@@ -85,7 +96,7 @@ export function Topbar() {
             ))}
           </PopoverContent>
         </Popover>
-        <span className="hidden h-9 items-center rounded-xl bg-brand-soft px-3 text-[12px] font-semibold text-brand sm:inline-flex">{isLiveApi() ? "Live agents" : "Demo mode"}</span>
+        <span className="hidden h-9 items-center rounded-xl bg-brand-soft px-3 text-[12px] font-semibold text-brand sm:inline-flex">{live ? "Live agents" : "Demo mode"}</span>
       </div>
       <CommandPalette open={open} setOpen={setOpen} />
     </header>

@@ -16,6 +16,7 @@ export interface DemoStudent {
   openToWork: boolean;
   cvText: string;
   headline?: string;
+  workMode?: string;
   about?: string;
   phone?: string;
   education?: { school: string; degree: string; branch: string; year: string; cgpa: string };
@@ -80,13 +81,14 @@ export const SEED: DemoStudent[] = [
     skills: ["Python", "PyTorch", "Hugging Face"],
     skillLevels: { Python: "Strong", PyTorch: "Strong", "Hugging Face": "Working" },
     github: "https://github.com/huggingface",
-    linkedin: "https://www.linkedin.com/in/aarav-shah-demo",
+    linkedin: "",
     portfolio: "https://example.com/aarav-shah",
     availability: "2 weeks",
     salary: "18-24 LPA",
+    workMode: "Hybrid",
     openToWork: true,
     headline: "AI engineer · PyTorch and Hugging Face",
-    about: "I build small model demos and retrieval tools. I just finished a machine learning internship and I am open to AI engineer roles.",
+    about: "Final-year CS student who builds retrieval tools and small model demos in PyTorch. Just finished an ML internship at Northwind Labs and looking for an AI engineer role from June 2026.",
     phone: "+919812345670",
     education: { school: "Riverside Institute of Technology", degree: "B.Tech", branch: "Computer Science", year: "2026", cgpa: "8.6" },
     experience: [{
@@ -97,8 +99,21 @@ export const SEED: DemoStudent[] = [
       end: "Aug 2025",
       location: "Bengaluru",
       dates: "Jun 2025 – Aug 2025",
-      description: "Built a retrieval demo over product notes with Python and PyTorch.",
+      description: "Built a retrieval demo over 4,000 product notes with Python and PyTorch.\nCut answer lookup time for the support team from minutes to seconds.",
+    }, {
+      company: "Campus AI Club",
+      role: "Workshop lead",
+      type: "Part-time",
+      start: "Aug 2024",
+      end: "Present",
+      location: "Bengaluru",
+      dates: "Aug 2024 – Present",
+      description: "Ran 6 hands-on PyTorch workshops for 120+ juniors.",
     }],
+    certifications: [
+      { name: "Hugging Face NLP Course", issuer: "Hugging Face", year: "2025" },
+      { name: "Deep Learning Specialization", issuer: "DeepLearning.AI", year: "2024" },
+    ],
     projects: [
       {
         name: "DocFinder",
@@ -127,7 +142,7 @@ export const SEED: DemoStudent[] = [
     cvName: "Aarav-Shah-CV.txt",
     cvKind: "text",
     cvNote: "Demo CV loaded with the profile.",
-    savedRoles: ["mkt-del"],
+    savedRoles: ["fe-remote"],
     proof: null,
   },
   { id: "stu-neha", email: "neha.kapoor@example.com", password: "demo1234", name: "Neha Kapoor", city: "Pune", targets: ["Frontend developer"], skills: ["React", "TypeScript"], github: "https://github.com/vercel", linkedin: "", portfolio: "", availability: "Immediate", salary: "12-18 LPA", openToWork: true, cvText: "Neha Kapoor React TypeScript", proof: null },
@@ -139,60 +154,75 @@ interface Bag {
   students: DemoStudent[];
   session: string | null;
   apps: DemoApp[];
-  notices: { id: string; studentId: string; text: string; at: string }[];
+  notices: { id: string; studentId: string; text: string; at: string; href?: string }[];
 }
 
-const SEED_APPS: DemoApp[] = [
-  {
-    id: "app-stu-aarav-ai-blr",
-    studentId: "stu-aarav",
-    openingId: "ai-blr",
-    candidateId: "reg-stu-aarav",
-    role: "AI Engineer",
-    status: "technical",
-    score: 82,
-    events: [
-      { status: "shortlisted", label: "Shortlisted", at: "2026-11-20T04:30:00.000Z" },
-      { status: "test_sent", label: "Task sent", at: "2026-11-22T06:15:00.000Z" },
-      { status: "technical", label: "Technical round", at: "2026-11-28T08:00:00.000Z" },
-    ],
-  },
-  {
-    id: "app-stu-aarav-fe-remote",
-    studentId: "stu-aarav",
-    openingId: "fe-remote",
-    candidateId: "reg-stu-aarav",
-    role: "Frontend Developer",
-    status: "test_sent",
-    deadlineAt: "2026-12-04T12:30:00.000Z",
-    events: [
-      { status: "shortlisted", label: "Shortlisted", at: "2026-11-24T05:00:00.000Z" },
-      { status: "test_sent", label: "Task sent", at: "2026-11-26T07:40:00.000Z" },
-    ],
-  },
-  {
-    id: "app-stu-aarav-design-mum",
-    studentId: "stu-aarav",
-    openingId: "design-mum",
-    candidateId: "reg-stu-aarav",
-    role: "UI/UX Designer",
-    status: "shortlisted",
-    events: [{ status: "shortlisted", label: "Shortlisted", at: "2026-11-18T09:10:00.000Z" }],
-  },
-];
+const DAY = 86400000;
+const ago = (days: number, hours = 0) => new Date(Date.now() - days * DAY - hours * 3600000).toISOString();
+const ahead = (days: number) => new Date(Date.now() + days * DAY).toISOString();
 
-const SEED_NOTICES: Bag["notices"] = [
-  { id: "n-aarav-technical", studentId: "stu-aarav", text: "AI Engineer: technical round is scheduled.", at: "2026-11-28T08:00:00.000Z" },
-  { id: "n-aarav-task", studentId: "stu-aarav", text: "Frontend Developer: the work test was sent.", at: "2026-11-26T07:40:00.000Z" },
-  { id: "n-aarav-shortlist", studentId: "stu-aarav", text: "UI/UX Designer: you were shortlisted.", at: "2026-11-18T09:10:00.000Z" },
-];
+/** Aarav's applications sit at different stages so every screen has something real to show. Dates are relative to login. */
+function seedApps(): DemoApp[] {
+  return [
+    {
+      id: "app-stu-aarav-ai-blr",
+      studentId: "stu-aarav",
+      openingId: "ai-blr",
+      candidateId: "reg-stu-aarav",
+      role: "AI Engineer",
+      status: "technical",
+      score: 82,
+      review: "Clean retrieval pipeline and honest README. Evaluation could be stronger.",
+      events: [
+        { status: "applied", label: "Applied", at: ago(12) },
+        { status: "test_sent", label: "Task sent", at: ago(10) },
+        { status: "under_review", label: "Task submitted", at: ago(8) },
+        { status: "technical", label: "Technical round scheduled", at: ago(2) },
+      ],
+    },
+    {
+      id: "app-stu-aarav-fe-remote",
+      studentId: "stu-aarav",
+      openingId: "fe-remote",
+      candidateId: "reg-stu-aarav",
+      role: "Frontend Developer",
+      status: "test_sent",
+      deadlineAt: ahead(2),
+      events: [
+        { status: "applied", label: "Applied", at: ago(5) },
+        { status: "test_sent", label: "Task sent", at: ago(1, 3) },
+      ],
+    },
+    {
+      id: "app-stu-aarav-design-mum",
+      studentId: "stu-aarav",
+      openingId: "design-mum",
+      candidateId: "reg-stu-aarav",
+      role: "UI/UX Designer",
+      status: "applied",
+      events: [{ status: "applied", label: "Applied", at: ago(0, 20) }],
+    },
+  ];
+}
+
+function seedNotices(): Bag["notices"] {
+  return [
+    { id: "n-aarav-technical", studentId: "stu-aarav", text: "AI Engineer: your technical round is scheduled. Check the details.", at: ago(2), href: "/student/applications/app-stu-aarav-ai-blr" },
+    { id: "n-aarav-task", studentId: "stu-aarav", text: "Frontend Developer: a work task was sent. Submit it before the deadline.", at: ago(1, 3), href: "/student/applications/app-stu-aarav-fe-remote" },
+    { id: "n-aarav-applied", studentId: "stu-aarav", text: "UI/UX Designer: application sent. The hiring team will review it.", at: ago(0, 20), href: "/student/applications/app-stu-aarav-design-mum" },
+    { id: "n-aarav-score", studentId: "stu-aarav", text: "AI Engineer: Proof reviewed your task. Score 82.", at: ago(8), href: "/student/applications/app-stu-aarav-ai-blr" },
+  ];
+}
+
+/** Older notices start as read, so the demo shows both states. */
+const SEEN_AT_LOGIN = ["n-aarav-score"];
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
 function blank(): Bag {
-  return { students: SEED.map(clone), session: null, apps: SEED_APPS.map(clone), notices: SEED_NOTICES.map(clone) };
+  return { students: SEED.map(clone), session: null, apps: seedApps(), notices: seedNotices() };
 }
 
 export function loadBag(): Bag {
@@ -227,11 +257,11 @@ export function loginDemo(email: string, password: string): string | null {
     const idx = bag.students.findIndex((s) => s.id === fresh.id || s.email === fresh.email);
     if (idx >= 0) bag.students[idx] = fresh;
     else bag.students.push(fresh);
-    bag.apps = [...bag.apps.filter((a) => a.studentId !== fresh.id), ...SEED_APPS.filter((a) => a.studentId === fresh.id).map(clone)];
-    bag.notices = [...SEED_NOTICES.filter((n) => n.studentId === fresh.id).map(clone), ...bag.notices.filter((n) => n.studentId !== fresh.id)];
+    bag.apps = [...bag.apps.filter((a) => a.studentId !== fresh.id), ...seedApps().filter((a) => a.studentId === fresh.id)];
+    bag.notices = [...seedNotices().filter((n) => n.studentId === fresh.id), ...bag.notices.filter((n) => n.studentId !== fresh.id)];
     bag.session = fresh.id;
     save(bag);
-    localStorage.removeItem("risecrew-note-seen");
+    localStorage.setItem("risecrew-note-seen", JSON.stringify(SEEN_AT_LOGIN));
     document.cookie = "rc_role=student; path=/; max-age=1209600";
     return fresh.id;
   }
@@ -329,7 +359,7 @@ const STAGE_LABEL: Partial<Record<BoardStage, [string, string]>> = {
   joined: ["joined", "Joined"],
 };
 
-export function ensureDemoApp(stu: DemoStudent, openingId: string, role: string) {
+export function ensureDemoApp(stu: DemoStudent, openingId: string, role: string, how: "applied" | "sourced" = "sourced") {
   const bag = loadBag();
   if (bag.apps.some((a) => a.studentId === stu.id && a.openingId === openingId)) return;
   bag.apps.unshift({
@@ -338,8 +368,16 @@ export function ensureDemoApp(stu: DemoStudent, openingId: string, role: string)
     openingId,
     candidateId: `reg-${stu.id}`,
     role,
-    status: "shortlisted",
-    events: [{ status: "shortlisted", label: "Shortlisted", at: new Date().toISOString() }],
+    status: how === "applied" ? "applied" : "shortlisted",
+    events: [{ status: how === "applied" ? "applied" : "shortlisted", label: how === "applied" ? "Applied" : "Shortlisted by Scout", at: new Date().toISOString() }],
+  });
+  const id = `app-${stu.id}-${openingId}`;
+  bag.notices.unshift({
+    id: `n-${id}-${Date.now()}`,
+    studentId: stu.id,
+    text: how === "applied" ? `${role}: application sent. The hiring team will review it.` : `${role}: Scout shortlisted your profile.`,
+    at: new Date().toISOString(),
+    href: `/student/applications/${id}`,
   });
   save(bag);
 }
@@ -350,9 +388,11 @@ export function noteDemoStage(candidateId: string, stage: BoardStage, at: number
   const bag = loadBag();
   const app = bag.apps.find((a) => a.candidateId === candidateId);
   if (!app || app.status === mapped[0]) return;
+  // An application sitting in the first board column is still under review, not shortlisted.
+  if (stage === "sourced" && app.status === "applied") return;
   app.status = mapped[0];
   app.events.push({ status: mapped[0], label: mapped[1], at: new Date(at).toISOString() });
-  bag.notices.unshift({ id: `n-${at}`, studentId: app.studentId, text: `${app.role}: ${mapped[1]}`, at: new Date(at).toISOString() });
+  bag.notices.unshift({ id: `n-${at}`, studentId: app.studentId, text: `${app.role}: ${mapped[1]}`, at: new Date(at).toISOString(), href: `/student/applications/${app.id}` });
   save(bag);
 }
 
@@ -376,6 +416,17 @@ export function setDemoDecision(appId: string, decision: "accept" | "decline") {
       stu.hiredRole = app.role;
     }
   }
+  save(bag);
+  return app;
+}
+
+export function withdrawDemo(appId: string) {
+  const bag = loadBag();
+  const app = bag.apps.find((a) => a.id === appId);
+  if (!app) return null;
+  app.status = "withdrawn";
+  app.events.push({ status: "withdrawn", label: "Withdrawn by you", at: new Date().toISOString() });
+  bag.notices.unshift({ id: `n-${appId}-withdrawn`, studentId: app.studentId, text: `${app.role}: you withdrew this application.`, at: new Date().toISOString(), href: `/student/applications/${appId}` });
   save(bag);
   return app;
 }
