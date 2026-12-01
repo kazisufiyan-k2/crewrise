@@ -1,18 +1,20 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { btn } from "@/components/app/btn";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { assignmentFor, captainSummary, markRound, runReview, scheduleRound } from "@/lib/hire/closing";
+import { openOffer } from "@/lib/hire/store";
 import { portfolioOf, waLink } from "@/lib/hire/portfolio";
 import { columnOf } from "@/lib/hire/stages";
 import { useHire } from "@/hooks/use-hire";
 import type { Candidate } from "@/lib/types";
 
 export function BoardActions({ c }: { c: Candidate }) {
+  const router = useRouter();
   const s = useHire();
   const stage = columnOf(s.board[c.id]?.stage ?? c.stage);
   const assignment = assignmentFor(c.id, s);
@@ -97,12 +99,30 @@ export function BoardActions({ c }: { c: Candidate }) {
           label="Technical round"
           note={note}
           setNote={setNote}
-          onPass={() => markRound(c.id, "technical", "pass", note)}
-          onFail={() => markRound(c.id, "technical", "fail", note)}
+          onPass={() => {
+            void markRound(c.id, "technical", "pass", note);
+            setNote("");
+          }}
+          onFail={() => {
+            void markRound(c.id, "technical", "fail", note);
+            setNote("");
+          }}
         />
       )}
       {hr && !hr.result && (stage === "hr" || stage === "technical") && (
-        <RoundResult label="HR round" note={note} setNote={setNote} onPass={() => markRound(c.id, "hr", "pass", note)} onFail={() => markRound(c.id, "hr", "fail", note)} />
+        <RoundResult
+          label="HR round"
+          note={note}
+          setNote={setNote}
+          onPass={() => {
+            void markRound(c.id, "hr", "pass", note);
+            setNote("");
+          }}
+          onFail={() => {
+            void markRound(c.id, "hr", "fail", note);
+            setNote("");
+          }}
+        />
       )}
       {(hr?.result === "pass" || stage === "offer") && (
         <div className="rounded-2xl bg-cream/80 p-3" data-testid="captain-summary">
@@ -111,9 +131,18 @@ export function BoardActions({ c }: { c: Candidate }) {
           <p className="mt-1 text-[12px] text-subtle">
             Rank {summary.rank} of {summary.total} · score {summary.score}% · {summary.recommendation}
           </p>
-          <Link href="/app/offer" className={`${btn.secondary} ${btn.sm} mt-2`}>
+          <button
+            type="button"
+            className={`${btn.secondary} ${btn.sm} mt-2`}
+            onClick={() => {
+              const run = s.runs.find((r) => r.candidates.some((x) => x.id === c.id) || r.test.recipients.some((x) => x.id === c.id) || r.offer?.candidateId === c.id);
+              if (!run) return;
+              openOffer(run.id, c.id);
+              router.push(`/app/offer?run=${run.id}`);
+            }}
+          >
             Open the offer
-          </Link>
+          </button>
         </div>
       )}
       {contact.whatsapp && assignment && (

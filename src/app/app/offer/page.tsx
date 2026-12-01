@@ -19,7 +19,9 @@ import { ConfirmAction } from "@/components/common/confirm-action";
 import { FlowBar } from "@/components/hire/flow-bar";
 import { useCurrentRun, useHydrated } from "@/hooks/use-hire";
 import { approveOffer, candidateById, updateOffer } from "@/lib/hire/store";
+import { columnOf } from "@/lib/hire/stages";
 import { captainSummary, confirmJoined, sendOffer } from "@/lib/hire/closing";
+import { offerLetter } from "@/lib/hire/letters";
 import { useHire } from "@/hooks/use-hire";
 import type { HireRun } from "@/lib/hire/types";
 
@@ -65,8 +67,10 @@ function OfferFlow({ run }: { run: HireRun }) {
   const rec = run.test.recipients.find((r) => r.id === c.id);
   const v = run.verify[c.id];
   const editable = run.phase === "offer-review";
+  const hire = useHire();
   const summary = captainSummary(offer.candidateId);
-  const company = useHire().company;
+  const company = hire.company;
+  const joined = columnOf(hire.board[c.id]?.stage ?? c.stage) === "joined";
 
   return (
     <div className="mx-auto max-w-[1100px] px-4 py-6 sm:px-8">
@@ -89,9 +93,9 @@ function OfferFlow({ run }: { run: HireRun }) {
               sub={`Rank ${summary.rank} of ${summary.total} · test ${summary.score}% · ${summary.recommendation}`}
             />
             <p className="px-5 pb-5 text-[13.5px] leading-relaxed text-ink-2">{summary.text}</p>
-            <div className="grid gap-2 border-t border-line px-5 py-4 text-[12.5px] text-ink-2 sm:grid-cols-2">
-              <p><b className="text-ink">Technical. </b>{summary.tech}</p>
-              <p><b className="text-ink">HR. </b>{summary.hr}</p>
+            <div className="space-y-2 border-t border-line px-5 py-4 text-[13px] leading-relaxed text-ink-2">
+              <p><span className="font-semibold text-ink">Technical. </span>{summary.tech}</p>
+              <p><span className="font-semibold text-ink">HR. </span>{summary.hr}</p>
             </div>
           </Card>
 
@@ -156,7 +160,7 @@ function OfferFlow({ run }: { run: HireRun }) {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={company.logo} alt="" className="m-5 mb-0 h-12 w-12 rounded-xl border border-line object-contain" />
                 )}
-                <pre className="m-5 whitespace-pre-wrap rounded-2xl bg-cream/60 p-5 font-sans text-[13.5px] leading-relaxed text-ink-2">{offer.letter}</pre>
+                <pre className="m-5 whitespace-pre-wrap rounded-2xl bg-cream/60 p-5 font-sans text-[13.5px] leading-relaxed text-ink-2">{offerLetter({ company, name: c.name, role: run.role, salary: offer.salary, start: offer.start })}</pre>
                 <div className="flex flex-wrap gap-2 px-5 pb-5">
                   <button type="button" className={btn.primary} onClick={() => sendOffer(run.id)} data-testid="send-offer">
                     Send offer
@@ -198,7 +202,7 @@ function OfferFlow({ run }: { run: HireRun }) {
           {run.phase === "done" && (
             <Card className="p-5">
               <p className="flex items-center gap-2 text-[14px] font-semibold text-ink">
-                <PartyPopper className="size-4 text-ok" /> Hire complete
+                <PartyPopper className="size-4 text-ok" /> {joined ? "Hire complete" : "Letter is ready to send"}
               </p>
               <ul className="mt-3 space-y-1.5 text-[12.5px] text-ink-2">
                 <li>{run.candidates.length} candidates found by Scout</li>

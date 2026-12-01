@@ -78,7 +78,11 @@ export default function SubmitPage() {
           ))}
         </ol>
       )}
-      {!steps && local?.taskBody && <pre className="mt-4 whitespace-pre-wrap font-sans text-[13.5px] leading-relaxed text-ink-2">{local.taskBody}</pre>}
+      {!steps && local?.taskBody && (
+        <pre className="mt-4 whitespace-pre-wrap font-sans text-[13.5px] leading-relaxed text-ink-2">
+          {local.taskBody.replace(new RegExp(`^${taskTitle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*`), "").trim()}
+        </pre>
+      )}
 
       {already ? (
         <div className="mt-8 rounded-3xl border border-line bg-white p-6 shadow-soft" data-testid="submit-done">
@@ -131,7 +135,7 @@ export default function SubmitPage() {
                   if (!file) return;
                   setError("");
                   try {
-                    const text = await readResumeFile(file);
+                    const text = await readResumeFile(file, { minChars: 8 });
                     setFileName(file.name);
                     setDocText(text);
                   } catch (err) {

@@ -28,7 +28,7 @@ export function HireChrome() {
   return (
     <>
       {nudge && (
-        <div className="fixed bottom-4 left-1/2 z-40 w-[min(440px,calc(100%-2rem))] -translate-x-1/2 rounded-2xl border border-line bg-white p-3 shadow-float" data-testid="what-next">
+        <div className="fixed right-4 top-20 z-40 w-[min(360px,calc(100%-2rem))] rounded-2xl border border-line bg-white p-3 shadow-float" data-testid="what-next">
           <div className="flex items-start gap-3">
             <p className="min-w-0 flex-1 text-[13px] leading-snug text-ink">
               <span className="font-semibold">What next. </span>

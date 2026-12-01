@@ -38,6 +38,13 @@ export function SidebarContent({
   const crewText = Object.fromEntries(crew.map((d) => [d.agent, ready ? d.status : "Idle"])) as Record<(typeof CREW)[number], string>;
   const crewPulse = Object.fromEntries(crew.map((d) => [d.agent, ready && (d.mood === "working" || d.mood === "needs")])) as Record<(typeof CREW)[number], boolean>;
   const waiting = ready ? needsOwner(s).length : 0;
+  const companyName = ready && s.company?.name ? s.company.name : COMPANY.name;
+  const companyMark = companyName
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0] || "")
+    .join("")
+    .toUpperCase();
   return (
     <div className="flex h-full flex-col">
       <div className={cn("flex h-16 items-center", collapsed ? "justify-center px-2" : "justify-between gap-2 px-4")}>
@@ -64,16 +71,16 @@ export function SidebarContent({
 
       <div className={cn(collapsed ? "px-2" : "px-3")}>
         {collapsed ? (
-          <Tip label={`${COMPANY.name} · ${COMPANY.city}`} side="right">
-            <button className="grid size-10 w-full place-items-center rounded-xl border border-line bg-white shadow-soft" aria-label={COMPANY.name}>
-              <span className="grid size-8 place-items-center rounded-lg bg-ink text-[12px] font-bold text-white">DT</span>
+          <Tip label={`${companyName} · ${COMPANY.city}`} side="right">
+            <button className="grid size-10 w-full place-items-center rounded-xl border border-line bg-white shadow-soft" aria-label={companyName}>
+              <span className="grid size-8 place-items-center rounded-lg bg-ink text-[12px] font-bold text-white">{companyMark}</span>
             </button>
           </Tip>
         ) : (
           <button className="flex w-full items-center gap-2.5 rounded-xl border border-line bg-white px-2.5 py-2 text-left shadow-soft transition hover:border-ink/15">
-            <span className="grid size-8 place-items-center rounded-lg bg-ink text-[12px] font-bold text-white">DT</span>
+            <span className="grid size-8 place-items-center rounded-lg bg-ink text-[12px] font-bold text-white">{companyMark}</span>
             <span className="min-w-0 flex-1 leading-tight">
-              <span className="block truncate text-[13px] font-semibold text-ink">{COMPANY.name}</span>
+              <span className="block truncate text-[13px] font-semibold text-ink">{companyName}</span>
               <span className="block text-[11.5px] text-subtle">
                 {COMPANY.city} · {COMPANY.plan}
               </span>

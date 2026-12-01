@@ -1,9 +1,9 @@
 /** Read a PDF or Word file in the browser and return plain text. Nothing is uploaded. */
 
-export async function readResumeFile(file: File): Promise<string> {
+export async function readResumeFile(file: File, opts?: { minChars?: number }): Promise<string> {
   const name = file.name.toLowerCase();
   if (file.size > 5 * 1024 * 1024) throw new Error("This file is bigger than 5 MB. Please use a smaller file.");
-  if (name.endsWith(".pdf") || file.type === "application/pdf") return readPdf(file);
+  if (name.endsWith(".pdf") || file.type === "application/pdf") return readPdf(file, opts?.minChars ?? 40);
   if (name.endsWith(".docx")) return readDocx(file);
   if (name.endsWith(".txt")) return file.text();
   if (name.endsWith(".doc")) throw new Error("Old .doc files are not supported. Save it as .docx or PDF, or paste the text.");
@@ -17,7 +17,7 @@ async function readDocx(file: File): Promise<string> {
   return value;
 }
 
-async function readPdf(file: File): Promise<string> {
+async function readPdf(file: File, minChars: number): Promise<string> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).toString();
   const data = new Uint8Array(await file.arrayBuffer());
@@ -46,6 +46,12 @@ async function readPdf(file: File): Promise<string> {
     }
   }
   const text = out.filter(Boolean).join("\n");
-  if (text.replace(/\s/g, "").length < 40) throw new Error("This PDF has no readable text (it may be a scan). Please paste your resume text instead.");
+  if (text.replace(/\s/g, "").length < minChars) {
+    throw new Error(
+      minChars < 40
+        ? "This PDF has no readable text. Save it as a text PDF, or upload a Word file."
+        : "This PDF has no readable text (it may be a scan). Please paste your resume text instead.",
+    );
+  }
   return text;
 }

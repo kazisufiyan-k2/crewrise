@@ -126,7 +126,10 @@ function WorkTestFlow({ run }: { run: HireRun }) {
           className={btn.primary}
           disabled={step >= 3 || (step === 0 && (!run.test.notes.trim() || p === "test-formatting")) || (step === 2 && p === "test-ready" && !run.test.picked.length)}
           onClick={() => {
-            if (step === 0) return formatTest(run.id);
+            if (step === 0) {
+              if (p === "test-notes" || !task) return formatTest(run.id);
+              return setView(2);
+            }
             if (step === 1) return setView(2);
             if (step === 2 && p === "test-ready") return setConfirm(true);
             setView(Math.min(3, step + 1));

@@ -12,7 +12,7 @@ import { COMPANY } from "../mock/company";
 import { CANDIDATES, CANDIDATES_BY_JOB, OPENINGS } from "../mock";
 import { workspaceFor } from "../mock/workspace";
 import type { BoardStage, Candidate, ChatStep } from "../types";
-import { reminderEmail, taskBody, testEmail } from "./letters";
+import { offerLetter, reminderEmail, taskBody, testEmail } from "./letters";
 import { portfolioOf } from "./portfolio";
 import { PASS_MARK, gradeFor, hoursFromNotes, inferOpening, templateById, testPackFor } from "./templates";
 import type { Actor, Assignment, AutoKind, BoardEntry, CompanyProfile, EmailDraft, HireRun, HireState, Move, Phase, Recipient, RunEvent, RunMessage, Verification } from "./types";
@@ -570,7 +570,7 @@ function script(kind: AutoKind, run: HireRun): Step[] {
         const c = candidateById(r.offer?.candidateId ?? "");
         if (!c || !r.offer) return s;
         const company = s.company ?? defaultCompany();
-        const letter = `Dear ${c.name},\n\nWe are happy to offer you the role of ${r.role} at ${company.name} (${company.address || r.location}).\n\nPay: ${r.offer.salary}\nStart date: ${r.offer.start}\n\nYour work test and interviews showed the skills this role needs. Please reply to confirm, or tell us if you have questions.\n\nRegards,\n${company.hrName}\n${company.name}`;
+        const letter = offerLetter({ company, name: c.name, role: r.role, salary: r.offer.salary, start: r.offer.start });
         return updateRun(
           r.id,
           (x) => ({

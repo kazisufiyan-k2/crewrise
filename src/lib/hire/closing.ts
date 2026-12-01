@@ -13,7 +13,7 @@ import {
 } from "../api";
 import type { ProjectReview } from "../types";
 import { PASS_MARK } from "./templates";
-import { offerEmail, roundEmail } from "./letters";
+import { offerEmail, offerLetter, roundEmail } from "./letters";
 import { readPublicRepo, reviewLocal } from "./review-local";
 import { columnRank } from "./stages";
 import { applyState, candidateById, defaultCompany, findRun, getState, logMove, updateRun } from "./store";
@@ -299,11 +299,18 @@ export async function sendOffer(runId: string) {
   const c = candidateById(run.offer.candidateId);
   const email = c ? (s0.contacts[c.id]?.email || c.email) : undefined;
   const company = s0.company ?? defaultCompany();
-  const mail = offerEmail(company, run.offer.letter);
+  const letter = offerLetter({
+    company,
+    name: c?.name ?? "Candidate",
+    role: run.role,
+    salary: run.offer.salary,
+    start: run.offer.start,
+  });
+  const mail = offerEmail(company, letter);
   let preview: EmailDraft = { ...mail, to: email || "(no email yet — add a contact on the profile)", kind: "offer", sent: false, candidateId: run.offer.candidateId };
   if (isLiveApi() && c) {
     try {
-      const res = await sendOfferApi({ candidateId: c.id, name: c.name, email, role: run.role, letter: run.offer.letter });
+      const res = await sendOfferApi({ candidateId: c.id, name: c.name, email, role: run.role, letter });
       preview = { ...res.preview, kind: "offer", sent: res.preview.sent, candidateId: c.id, token: res.preview.token || undefined };
     } catch {
       /* preview stays local */
@@ -313,7 +320,7 @@ export async function sendOffer(runId: string) {
   applyState((s) => {
     let next = updateRun(runId, (r) => ({
       ...r,
-      offer: r.offer ? { ...r.offer, sentAt: now } : r.offer,
+      offer: r.offer ? { ...r.offer, letter, sentAt: now } : r.offer,
       events: [...r.events, { id: uid("e"), by: "captain" as const, text: `Offer email prepared for ${c?.name ?? "the candidate"}`, at: now, tool: "Resend" }],
     }), s);
     if (c) next = logMove(next, c.id, "offer", "owner", "Offer email prepared", now, runId);

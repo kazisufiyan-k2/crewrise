@@ -362,7 +362,7 @@ function Board() {
         }}
       />
 
-      <CompanyDialog open={companyOpen} onOpenChange={setCompanyOpen} company={s.company} />
+      {companyOpen && <CompanyDialog open={companyOpen} onOpenChange={setCompanyOpen} company={s.company} />}
 
       <ConfirmAction
         open={!!offerFor}

@@ -92,6 +92,32 @@ export function roundEmail(input: {
   };
 }
 
+export function offerLetter(input: {
+  company: CompanyProfile;
+  name: string;
+  role: string;
+  salary: string;
+  start: string;
+  summary?: string;
+}): string {
+  const company = input.company;
+  return [
+    `Dear ${input.name},`,
+    "",
+    `We are happy to offer you the role of ${input.role} at ${company.name}${company.address ? ` (${company.address})` : ""}.`,
+    "",
+    `Pay: ${input.salary}`,
+    `Start date: ${input.start}`,
+    "",
+    input.summary || "Your work test and interviews showed the skills this role needs.",
+    "Please reply to confirm, or tell us if you have questions.",
+    "",
+    "Regards,",
+    company.hrName || "HR",
+    company.name,
+  ].join("\n");
+}
+
 export function offerEmail(company: CompanyProfile, letter: string): { subject: string; body: string } {
   return {
     subject: `Offer from ${company.name}`,
