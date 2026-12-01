@@ -214,6 +214,117 @@ def grade_submission(note: str | None, title: str = "") -> dict[str, Any]:
     }
 
 
+_STOP = {
+    "with", "this", "that", "from", "your", "have", "will", "into", "they", "them", "than",
+    "must", "good", "clear", "short", "notes", "work", "task", "role", "item",
+}
+
+
+def review_project(
+    *,
+    task_title: str = "",
+    rubric: list[str] | None = None,
+    readme: str = "",
+    tree: list[str] | None = None,
+    files: list[dict[str, str]] | None = None,
+    doc_text: str = "",
+    repo_url: str = "",
+    repo_error: str = "",
+) -> dict[str, Any]:
+    """Deterministic Proof review. Used when no LLM key is set and as the fallback."""
+    tree = list(tree or [])
+    files = list(files or [])
+    rubric = [r for r in (rubric or []) if r.strip()]
+    file_blob = "\n".join(f"{f.get('path', '')}\n{f.get('text', '')[:2500]}" for f in files)
+    blob = "\n".join([readme or "", doc_text or "", file_blob, " ".join(tree)]).lower()
+    right: list[str] = []
+    missing: list[str] = []
+
+    if rubric:
+        for item in rubric:
+            words = [w for w in re.findall(r"[a-z]{4,}", item.lower()) if w not in _STOP]
+            hit = any(w in blob for w in words) if words else len(blob) > 80
+            (right if hit else missing).append(item)
+    elif len(blob) > 80:
+        right.append("The submission describes the work in enough detail to review")
+    else:
+        missing.append("The submission does not describe the work")
+
+    if (readme or "").strip():
+        right.append("README explains how to read the project")
+    else:
+        missing.append("No README in the repository")
+    if len((doc_text or "").strip()) > 40:
+        right.append("A write-up was uploaded with the repo link")
+    else:
+        missing.append("The write-up is missing or only a few words")
+
+    issues: list[str] = []
+    code = "\n".join((f.get("text") or "") for f in files)
+    low = code.lower()
+    if "todo" in low or "fixme" in low:
+        issues.append("Code still has TODO or FIXME markers")
+    if re.search(r"except\s*(Exception)?\s*:\s*(pass|\.\.\.)", code):
+        issues.append("A broad exception handler swallows errors")
+    if tree and not any("test" in p.lower() for p in tree):
+        issues.append("No test file showed up in the repository tree")
+    if repo_error:
+        issues.append(repo_error if len(repo_error) < 140 else "The GitHub repository could not be read. Check that it is public.")
+    elif not files and not (readme or "").strip():
+        issues.append("Proof could not open source files. Confirm the GitHub link is a public repo.")
+    if not issues:
+        issues.append("No obvious code issues in the files Proof opened")
+
+    score = 58
+    score += 7 * min(len(right), 4)
+    score -= 6 * min(len(missing), 3)
+    real_issues = [i for i in issues if not i.startswith("No obvious")]
+    score -= 5 * min(len(real_issues), 2)
+    if repo_error:
+        score = min(score, 64)
+    score = max(35, min(96, score))
+
+    paths = [p for p in tree if p and "/" not in p or p.count("/") <= 2][:8]
+    named = [p.split("/")[-1] for p in (paths or tree)[:6]]
+    seeds = [
+        (f"Walk me through {task_title or 'this project'} as if I am joining the team tomorrow.", "Shows they can explain the work, not only the happy path."),
+        ("What would you fix first if you had one more day?", "The write-up and the gaps above should drive a specific answer."),
+        ("Which part of this was hardest, and how did you check it?", "Looks for a real debugging story tied to this repo."),
+        ("How would a teammate run this from a clean machine?", "README and setup files should match what they say."),
+        ("Where does this break if the input is empty or much larger?", "Checks they know the edges, not only the sample."),
+        ("What did you leave out of the submission, and why?", "Honest scope is better than a claim the repo does not support."),
+        ("Show me one function or section and why it is written that way.", "Ties the interview to code Proof actually opened."),
+        ("How would you test this without a long manual click-through?", "Connects to whether tests exist in the tree."),
+        ("What would you ask the hiring manager before calling this done?", "Shows judgment about the brief, not more features."),
+        ("If this went to a real user next week, what is the first risk?", "Turns the code issues into a practical call."),
+    ]
+    if named:
+        seeds[6] = (
+            f"Open {named[0]} and explain the choice you are least sure about.",
+            "The question uses a file that is actually in the submission.",
+        )
+    if missing:
+        seeds[1] = (
+            f"The review still wants this: {missing[0]}. How would you close that gap?",
+            "Asks about a gap Proof already flagged, so the answer can be checked.",
+        )
+    questions = [{"q": q, "why": why} for q, why in seeds[:10]]
+    summary = (
+        f"Score {score} on {task_title or 'the work test'}. "
+        f"{len(right)} points hold up, {len(missing)} are missing"
+        + (f", and {repo_url} was read." if repo_url and not repo_error else ".")
+    )
+    return {
+        "score": score,
+        "right": right[:6],
+        "missing": missing[:6],
+        "issues": issues[:6],
+        "questions": questions,
+        "summary": summary,
+        "source": "demo",
+    }
+
+
 def extract_claims(name: str, headline: str, skills: list[str], experience: str, role_id: str | None = None) -> list[str]:
     claims: list[str] = []
     blob = " ".join([headline, experience, ", ".join(skills)])

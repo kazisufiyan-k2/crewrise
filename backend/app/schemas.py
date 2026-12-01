@@ -17,7 +17,19 @@ class CamelModel(BaseModel):
 AgentId = Literal["captain", "scout", "proof", "rise"]
 AgentMood = Literal["idle", "thinking", "working", "happy"]
 OpeningStatus = Literal["active", "draft", "paused", "closed"]
-BoardStage = Literal["sourced", "worktest", "verified", "interview", "offer"]
+BoardStage = Literal[
+    "sourced",
+    "worktest",
+    "test-sent",
+    "submitted",
+    "verified",
+    "ai-reviewed",
+    "interview",
+    "technical",
+    "hr",
+    "offer",
+    "joined",
+]
 ClaimStatus = Literal["verified", "unclear", "false"]
 SourceKind = Literal["live", "demo"]
 ApprovalDecision = Literal["approve", "reject"]
@@ -87,7 +99,7 @@ class Candidate(CamelModel):
     match: int
     blind_score: int
     stage: BoardStage = "sourced"
-    source: Literal["Crustdata", "Resume upload"] = "Crustdata"
+    source: Literal["Crustdata", "Resume upload", "RiseCrew"] = "Crustdata"
     badges: list[str] = Field(default_factory=list)
     skills: list[str] = Field(default_factory=list)
     why: list[Reason] = Field(default_factory=list)
@@ -98,6 +110,11 @@ class Candidate(CamelModel):
     hue: int = 262
     job_id: str | None = None
     data_source: SourceKind | None = None
+    github: str | None = None
+    linkedin: str | None = None
+    cv: str | None = None
+    email: str | None = None
+    whatsapp: str | None = None
 
 
 class ChatStep(CamelModel):

@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { HiringDemoLink, StudentDemoButton } from "@/components/site/demo-links";
 import { Mascot } from "@/components/crew/mascot";
 import { Reveal } from "@/components/common/reveal";
 
@@ -15,12 +15,12 @@ export function Cta() {
             </h2>
             <p className="mx-auto mt-4 max-w-md text-[16px] text-subtle">Open the demo and watch the crew hire an AI engineer — or a designer, marketer, or accountant. Sample data is labelled. No sign up.</p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link href="/app" className="group inline-flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[15px] font-medium text-white transition hover:bg-ink-2">
-                Try demo <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
-              </Link>
-              <Link href="/login" className="inline-flex h-12 items-center rounded-full border border-line bg-white px-6 text-[15px] font-medium text-ink transition hover:border-ink/20">
-                Log in
-              </Link>
+              <HiringDemoLink className="group inline-flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[15px] font-medium text-white transition hover:bg-ink-2">
+                Hiring team demo <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
+              </HiringDemoLink>
+              <StudentDemoButton className="inline-flex h-12 items-center rounded-full border border-line bg-white px-6 text-[15px] font-medium text-ink transition hover:border-ink/20">
+                Student demo
+              </StudentDemoButton>
             </div>
             <div className="mt-12 flex origin-bottom scale-75 items-end justify-center gap-3 pb-6 sm:scale-100 sm:gap-8">
               <Mascot agent="scout" mood="happy" size={120} />

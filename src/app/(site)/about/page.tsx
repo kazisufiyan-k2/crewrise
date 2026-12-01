@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ArrowRight, BadgeCheck, GraduationCap, HandHeart, MapPin, Scale, Store, UserCheck } from "lucide-react";
 import { PageHero } from "@/components/site/page-hero";
+import { HiringDemoLink } from "@/components/site/demo-links";
 import { Reveal, SectionTitle } from "@/components/common/reveal";
 import { Mascot } from "@/components/crew/mascot";
 import { RiseWordmark } from "@/components/site/about/wordmark";
@@ -108,9 +108,9 @@ export default function AboutPage() {
                     </span>
                   ))}
                 </div>
-                <Link href="/app" className="group mt-8 inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[14px] font-medium text-white transition hover:bg-ink-2">
+                <HiringDemoLink className="group mt-8 inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[14px] font-medium text-white transition hover:bg-ink-2">
                   Try the demo <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
-                </Link>
+                </HiringDemoLink>
               </div>
               <div className="relative flex min-h-[320px] min-w-0 flex-col overflow-hidden bg-cream-2/70 px-6 pt-8 sm:min-h-[380px]">
                 <div className="absolute inset-0 bg-dots opacity-40" />

@@ -26,36 +26,50 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { PersonAvatar } from "@/components/common/person-avatar";
+import { RegisteredMini } from "@/components/hire/registered";
 import { MatchPill } from "@/components/common/match-ring";
 import { Pill, badgeTone } from "@/components/common/status";
 import { ConfirmAction } from "@/components/common/confirm-action";
 import { FlowBar } from "@/components/hire/flow-bar";
 import { ActorAvatar, actorName } from "@/components/hire/actor";
 import { Ago } from "@/components/hire/ago";
-import { useCurrentRun, useHire, useHydrated } from "@/hooks/use-hire";
+import { useCurrentRun, useHire, useHydrated, useNow } from "@/hooks/use-hire";
 import { CANDIDATES } from "@/lib/mock";
+import { clockText } from "@/lib/hire/clock";
+import { assignmentFor } from "@/lib/hire/closing";
+import { columnOf } from "@/lib/hire/stages";
 import { STAGE_TITLE, interviewPick, liveCandidates, moveCard, openOffer, openingOf, openingTitle, stepIndex } from "@/lib/hire/store";
+import { CompanyDialog } from "@/components/hire/company-dialog";
+import { BoardActions } from "@/components/hire/board-actions";
+import { PortfolioIcons } from "@/components/hire/links";
+import type { BoardColumnId } from "@/lib/types";
 import type { BoardEntry, Move } from "@/lib/hire/types";
 import type { BoardStage, Candidate } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const COLUMNS: { id: BoardStage; title: string; color: string; hint: string }[] = [
+const COLUMNS: { id: BoardColumnId; title: string; color: string; hint: string }[] = [
   { id: "sourced", title: "Sourced", color: "#9a948a", hint: "Scout adds people it finds" },
-  { id: "worktest", title: "Work test", color: "#d98a07", hint: "Captain adds people who got the test" },
-  { id: "verified", title: "Verified", color: "#16a36a", hint: "Proof adds people who passed" },
-  { id: "interview", title: "Interview", color: "#4338ca", hint: "You pick who to meet" },
-  { id: "offer", title: "Offer", color: "#1f2a5c", hint: "Only you can make an offer" },
+  { id: "test-sent", title: "Test sent", color: "#d98a07", hint: "The work test email is out" },
+  { id: "submitted", title: "Submitted", color: "#b85a06", hint: "Waiting for Proof" },
+  { id: "ai-reviewed", title: "AI reviewed", color: "#16a36a", hint: "Proof scored the submission" },
+  { id: "technical", title: "Technical round", color: "#4338ca", hint: "Schedule, then mark pass or fail" },
+  { id: "hr", title: "HR round", color: "#6d28d9", hint: "Schedule, then mark pass or fail" },
+  { id: "offer", title: "Offer", color: "#1f2a5c", hint: "Captain's summary, then you send it" },
+  { id: "joined", title: "Joined", color: "#0f766e", hint: "They accepted and started" },
 ];
 
-const REASONS: Record<BoardStage, string[]> = {
+const REASONS: Record<BoardColumnId, string[]> = {
   sourced: ["Back to the pool for now", "Needs more information"],
-  worktest: ["Send the work test", "Asked to retake the test"],
-  verified: ["I checked the work myself", "Claims hold up"],
-  interview: ["Strong work test", "Verified claims and good fit", "Wants to meet the team"],
-  offer: ["Great interview"],
+  "test-sent": ["Work test sent", "Asked to retake the test"],
+  submitted: ["Submission received"],
+  "ai-reviewed": ["Proof reviewed the work"],
+  technical: ["Scheduled the technical round", "Passed the technical round"],
+  hr: ["Scheduled the HR round", "Passed the HR round"],
+  offer: ["Ready for an offer"],
+  joined: ["Confirmed they joined"],
 };
 
-type Row = { c: Candidate; e: BoardEntry; last?: Move };
+type Row = { c: Candidate; e: BoardEntry; last?: Move; flag?: string };
 
 export default function BoardPage() {
   return (
@@ -93,18 +107,25 @@ function CardBody({ row, dragging, showOpening }: { row: Row; dragging?: boolean
       </div>
       {badges.length > 0 && (
         <div className="mt-2.5 flex flex-wrap gap-1">
-          {badges.slice(0, 2).map((b) => (
+          {badges.filter((b) => b !== "RiseCrew registered").slice(0, 2).map((b) => (
             <Pill key={b} tone={badgeTone(b)} className="h-5 px-2 text-[10.5px]">
               {b}
             </Pill>
           ))}
         </div>
       )}
+      <RegisteredMini c={c} />
+      <PortfolioIcons c={c} compact />
+      {row.flag && (
+        <p className="mt-2 text-[11.5px] font-semibold text-ink" data-testid="card-flag">
+          {row.flag}
+        </p>
+      )}
       <LastMove m={last} />
       <div className="mt-2.5 flex items-center justify-between border-t border-line pt-2.5">
         <span className="flex items-center gap-1.5 text-[11.5px] text-subtle">
           {c.source === "Crustdata" ? <Database className="size-3.5 text-scout" /> : <FileUp className="size-3.5" />}
-          {c.source === "Crustdata" ? "Crustdata" : "Resume"}
+          {c.source === "Crustdata" ? "Crustdata" : c.source === "RiseCrew" ? "RiseCrew" : "Resume"}
         </span>
         <MatchPill value={c.match} />
       </div>
@@ -132,7 +153,7 @@ function DraggableCard({ row, onOpen, showOpening }: { row: Row; onOpen: () => v
 function Column({ col, items, onOpen, showOpening }: { col: (typeof COLUMNS)[number]; items: Row[]; onOpen: (id: string) => void; showOpening: boolean }) {
   const { setNodeRef, isOver } = useDroppable({ id: col.id });
   return (
-    <div className="flex w-[260px] shrink-0 flex-col lg:w-auto lg:min-w-0 lg:flex-1" data-testid={`col-${col.id}`}>
+    <div className="flex w-[220px] shrink-0 flex-col" data-testid={`col-${col.id}`}>
       <div className="mb-3 px-1">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -162,6 +183,7 @@ function Column({ col, items, onOpen, showOpening }: { col: (typeof COLUMNS)[num
 function Board() {
   const router = useRouter();
   const ready = useHydrated();
+  const now = useNow();
   const s = useHire();
   const run = useCurrentRun();
   const runOnBoard = run && run.found > 0 ? run : undefined;
@@ -170,6 +192,7 @@ function Board() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [move, setMove] = useState<{ id: string; to: BoardStage } | null>(null);
   const [offerFor, setOfferFor] = useState<string | null>(null);
+  const [companyOpen, setCompanyOpen] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [onlyVerified, setOnlyVerified] = useState(false);
@@ -179,9 +202,11 @@ function Board() {
     () =>
       [...CANDIDATES, ...liveCandidates(s)].map((c) => {
         const e = s.board[c.id] ?? { stage: c.stage, moves: [] };
-        return { c, e, last: e.moves[e.moves.length - 1] };
+        const a = assignmentFor(c.id, s);
+        const flag = a && a.status === "sent" ? (now > a.deadlineAt ? "Overdue" : a.reminderAt ? `Reminder sent ${clockText(a.reminderAt)}` : undefined) : undefined;
+        return { c, e, last: e.moves[e.moves.length - 1], flag };
       }),
-    [s],
+    [s, now],
   );
   const list = rows.filter(
     (r) =>
@@ -255,6 +280,9 @@ function Board() {
             <label className="flex h-9 items-center gap-2 rounded-full border border-line bg-white px-3.5 text-[13px] font-medium text-ink-2 shadow-soft">
               <Switch checked={onlyVerified} onCheckedChange={setOnlyVerified} /> Verified only
             </label>
+            <button type="button" className={btn.secondary} onClick={() => setCompanyOpen(true)}>
+              Company
+            </button>
           </>
         }
       />
@@ -279,7 +307,7 @@ function Board() {
                   col={col}
                   showOpening={view === "all"}
                   onOpen={setOpen}
-                  items={list.filter((r) => r.e.stage === col.id).sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0) || b.c.match - a.c.match)}
+                  items={list.filter((r) => columnOf(r.e.stage) === col.id).sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0) || b.c.match - a.c.match)}
                 />
               ))}
             </div>
@@ -335,6 +363,8 @@ function Board() {
           setMove(null);
         }}
       />
+
+      {companyOpen && <CompanyDialog open={companyOpen} onOpenChange={setCompanyOpen} company={s.company} />}
 
       <ConfirmAction
         open={!!offerFor}
@@ -399,6 +429,7 @@ function CardSheet({ id, rows, onClose, onMove }: { id: string | null; rows: Row
                   </li>
                 ))}
               </ol>
+              <BoardActions c={row.c} />
               <p className="mb-2 mt-6 text-[11.5px] font-semibold uppercase tracking-[0.12em] text-subtle">Move to</p>
               <div className="flex flex-wrap gap-1.5">
                 {COLUMNS.filter((c) => c.id !== row.e.stage).map((c) => (
@@ -431,7 +462,8 @@ function MoveDialog({ move, name, onClose, onConfirm }: { move: { id: string; to
 }
 
 function MoveForm({ move, name, onClose, onConfirm }: { move: { id: string; to: BoardStage }; name: string; onClose: () => void; onConfirm: (reason: string) => void }) {
-  const [reason, setReason] = useState(REASONS[move.to][0]);
+  const reasons = REASONS[columnOf(move.to)];
+  const [reason, setReason] = useState(reasons[0]);
   const [note, setNote] = useState("");
   return (
     <>
@@ -442,7 +474,7 @@ function MoveForm({ move, name, onClose, onConfirm }: { move: { id: string; to: 
         <DialogDescription>The reason is saved on the card and in the move history.</DialogDescription>
       </DialogHeader>
       <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Reason">
-        {REASONS[move.to].map((r) => (
+        {reasons.map((r) => (
           <button
             key={r}
             role="radio"

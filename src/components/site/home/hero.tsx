@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
+import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion";
+import { revealProps } from "@/components/common/reveal";
 import { ArrowRight, Columns3, PlayCircle, Scale, ShieldCheck, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Mascot } from "@/components/crew/mascot";
+import { HiringDemoLink, StudentDemoButton } from "@/components/site/demo-links";
 import { AgentAvatar } from "@/components/crew/agent-avatar";
 import { MiniApp } from "./mini-app";
 import { AGENTS } from "@/lib/agents";
@@ -95,6 +97,7 @@ function FloatCard({
 }
 
 export function Hero() {
+  const reduce = useReducedMotion();
   const mxRaw = useMotionValue(0);
   const myRaw = useMotionValue(0);
   const mx = useSpring(mxRaw, { stiffness: 60, damping: 18 });
@@ -162,17 +165,20 @@ export function Hero() {
         >
           A crew of four AI agents finds, tests and verifies candidates for your small business. You approve every step.
         </motion.p>
+        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.45 }} className="mt-3 text-[14px] font-medium text-ink">
+          Hiring teams find proof. Students show it.
+        </motion.p>
 
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.4, ease }} className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <Link
-            href="/app"
-            className="group inline-flex h-12 items-center gap-2 rounded-full bg-ink pl-6 pr-2 text-[15px] font-medium text-white shadow-[0_10px_24px_-10px_rgba(22,21,29,0.7)] transition hover:bg-ink-2"
-          >
-            Try the live demo
+          <HiringDemoLink className="group inline-flex h-12 items-center gap-2 rounded-full bg-ink pl-6 pr-2 text-[15px] font-medium text-white shadow-[0_10px_24px_-10px_rgba(22,21,29,0.7)] transition hover:bg-ink-2">
+            Hiring team demo
             <span className="grid size-8 place-items-center rounded-full bg-white/12 transition group-hover:translate-x-0.5">
               <ArrowRight className="size-4" />
             </span>
-          </Link>
+          </HiringDemoLink>
+          <StudentDemoButton className="inline-flex h-12 items-center gap-2 rounded-full border border-line bg-white px-5 text-[15px] font-medium text-ink shadow-soft transition hover:border-ink/20">
+            Student demo
+          </StudentDemoButton>
           <Link href="/how-it-works" className="inline-flex h-12 items-center gap-2 rounded-full border border-line bg-white px-5 text-[15px] font-medium text-ink shadow-soft transition hover:border-ink/20">
             <PlayCircle className="size-4" />
             See how it works
@@ -237,10 +243,7 @@ export function Hero() {
 
       {/* product facts, not fake metrics */}
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.6, ease }}
+        {...revealProps(reduce, 0, { y: 12 })}
         className="mx-auto mt-6 max-w-[1100px] px-3 sm:px-8"
       >
         <div className="grid grid-cols-2 overflow-hidden rounded-3xl border border-line bg-white shadow-soft md:grid-cols-4 [&>*:nth-child(-n+2)]:max-md:border-b [&>*:nth-child(odd)]:max-md:border-r md:[&>*+*]:border-l">

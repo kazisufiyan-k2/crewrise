@@ -27,6 +27,12 @@ class Settings(BaseSettings):
 
     frontend_origin: str = "http://localhost:3000"
 
+    # Public site URL used in candidate emails (submit links). No trailing path.
+    app_base_url: str = "http://localhost:3000"
+    # Resend free tier. Empty key keeps the flow on an in-app email preview.
+    resend_api_key: str = ""
+    resend_from: str = "RiseCrew <onboarding@resend.dev>"
+
     sqlite_path: str = "./data/risecrew.db"
     checkpoint_path: str = "./data/checkpoints.db"
 

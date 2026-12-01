@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUp, Check, CheckCircle2, ClipboardList, History, ListChecks, MessageSquareText, Route, ShieldCheck, Trash2, Users, XCircle } from "lucide-react";
+import { ArrowUp, Check, CheckCircle2, History, ListChecks, MessageSquareText, Route, ShieldCheck, Trash2, Users, XCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,6 +18,7 @@ import { ConfirmAction } from "@/components/common/confirm-action";
 import { Card } from "@/components/app/page-header";
 import { btn } from "@/components/app/btn";
 import { FlowBar } from "@/components/hire/flow-bar";
+import { RegisteredMini } from "@/components/hire/registered";
 import { RunSummary } from "@/components/hire/run-sheet";
 import { ActorAvatar, actorName } from "@/components/hire/actor";
 import { Ago, Clock } from "@/components/hire/ago";
@@ -400,11 +401,12 @@ function LiveWorkspace({ run }: { run: HireRun }) {
                               <span className="min-w-0">
                                 <span className="flex items-center gap-2">
                                   <span className="truncate text-[13.5px] font-semibold text-ink group-hover:underline">{c.name}</span>
-                                  {c.source === "Crustdata" ? <CrustdataBadge className="h-5 px-2 text-[10.5px]" label="Crustdata" /> : <Pill className="h-5 text-[10.5px]">Resume</Pill>}
+                                  {c.source === "Crustdata" ? <CrustdataBadge className="h-5 px-2 text-[10.5px]" label="Crustdata" /> : <Pill className="h-5 text-[10.5px]">{c.source === "RiseCrew" ? "RiseCrew" : "Resume"}</Pill>}
                                 </span>
                                 <span className="block truncate text-[12px] text-subtle">
                                   {c.headline} · {c.city} · {c.experience}
                                 </span>
+                                <RegisteredMini c={c} />
                               </span>
                             </Link>
                             <span className="hidden items-center gap-2 md:flex">
@@ -444,14 +446,14 @@ function LiveWorkspace({ run }: { run: HireRun }) {
                 ) : (
                   <div className="grid gap-3 xl:grid-cols-2">
                     {run.questions.map((q, i) => (
-                      <div key={q.q} className="rounded-3xl border border-line bg-white p-5 shadow-soft">
-                        <div className="flex items-center justify-between">
-                          <Pill tone={q.type === "Practical" ? "scout" : q.type === "Experience" ? "proof" : "captain"}>{q.type}</Pill>
-                          <span className="font-mono text-[11.5px] text-subtle">Q{i + 1}</span>
-                        </div>
-                        <p className="mt-3 text-[14px] font-medium leading-snug text-ink">{q.q}</p>
-                        <p className="mt-3 flex items-center gap-1.5 border-t border-line pt-3 text-[12px] text-subtle">
-                          <ClipboardList className="size-3.5" /> Checks: {q.checks}
+                      <div key={q.q} className="rounded-2xl border border-line bg-white px-4 py-3.5 shadow-soft">
+                        <p className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-subtle">
+                          {i + 1} · {q.type}
+                        </p>
+                        <p className="mt-1.5 text-[14px] font-medium leading-snug text-ink">{q.q}</p>
+                        <p className="mt-1.5 text-[13px] leading-snug text-subtle">
+                          <span className="font-medium text-ink-2">Why we ask this. </span>
+                          {q.checks}
                         </p>
                       </div>
                     ))}

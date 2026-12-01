@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, BookOpen, Check, CircleAlert, CircleHelp, CircleX, Download, FileText, FileType2, Lock, Plus, RotateCcw, ShieldCheck, Sparkles, UploadCloud, X } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { btn } from "@/components/app/btn";
 import { Card, PageHeader } from "@/components/app/page-header";
@@ -10,9 +10,10 @@ import { MatchRing } from "@/components/common/match-ring";
 import { Tip } from "@/components/common/tip";
 import { Pill } from "@/components/common/status";
 import { AgentPill, BusyLabel } from "@/components/crew/agent-pill";
-import { Mascot } from "@/components/crew/mascot";
+import { AgentAvatar } from "@/components/crew/agent-avatar";
 import { ResumePaper } from "@/components/student/resume-paper";
 import { isLiveApi, matchResume, rewriteResume } from "@/lib/api";
+import { getProfile, roles, saveProfile, signedIn } from "@/lib/student-portal/client";
 import { analyze, type Analysis, type SkillResult } from "@/lib/student/analyze";
 import { buildLearningPlan } from "@/lib/student/learn";
 import { readResumeFile } from "@/lib/student/parse-file";
@@ -71,6 +72,19 @@ export default function StudentPage() {
   const [second, setSecond] = useState<Analysis | null>(null);
   const [dl, setDl] = useState<null | "pdf" | "docx">(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [openRoles, setOpenRoles] = useState<{ title: string; location: string }[]>([]);
+  useEffect(() => {
+    if (!signedIn()) return;
+    roles().then((list) => setOpenRoles(list.map((r) => ({ title: r.title, location: r.location })))).catch(() => {});
+    getProfile()
+      .then((profile) => {
+        if (profile.cvText.trim().length > 30) {
+          setResumeText(profile.cvText);
+          setFileName(profile.cvName || "resume.txt");
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const additions: Addition[] = useMemo(
     () => Object.entries(decisions).filter(([, d]) => d.kind === "have").map(([skillId, d]) => ({ skillId, proof: d.kind === "have" ? d.proof : "" })),
@@ -149,6 +163,17 @@ export default function StudentPage() {
       } else {
         setSecond(analyze(a, jd));
       }
+      if (signedIn()) {
+        const names = additions.map((item) => SKILL_BY_ID[item.skillId]?.name).filter(Boolean) as string[];
+        const current = await getProfile().catch(() => null);
+        if (current) {
+          await saveProfile({
+            ...current,
+            skills: [...new Set([...current.skills, ...names])],
+            cvText: resumeToText(a),
+          }).catch(() => {});
+        }
+      }
       setStep(3);
       window.scrollTo({ top: 0 });
     } catch (e) {
@@ -200,7 +225,7 @@ export default function StudentPage() {
   return (
     <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-8">
       <PageHeader
-        title="Student"
+        title="CV & Match"
         sub="Match your resume to a job, add only the skills you really have, and download a better resume."
         actions={
           <AgentPill agent="rise" pulse={false}>
@@ -257,6 +282,15 @@ export default function StudentPage() {
                   <h2 className="text-[15px] font-semibold text-ink">2. The job post</h2>
                   <span className="text-[12px] text-subtle">Paste the full post</span>
                 </div>
+                {openRoles.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {openRoles.slice(0, 4).map((role) => (
+                      <button key={role.title + role.location} type="button" className={btn.secondary} onClick={() => setJd(`${role.title}\n${role.location}\nRequirements: the skills listed for this role.`)}>
+                        {role.title}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <textarea
                   value={jd}
                   onChange={(e) => setJd(e.target.value)}
@@ -308,7 +342,7 @@ export default function StudentPage() {
                   </div>
                 </Card>
                 <div className="flex items-start gap-3 rounded-2xl border border-rise/25 bg-rise-soft/70 p-4">
-                  <Mascot agent="rise" mood="idle" size={52} shadow={false} />
+                  <AgentAvatar agent="rise" size="sm" />
                   <p className="text-[12.5px] leading-relaxed text-ink-2">
                     <b className="font-semibold text-ink">Rise only adds what you confirm.</b> Pick &quot;I have this&quot; only if it is true. Anything else can go to your learning plan.
                   </p>

@@ -55,6 +55,7 @@ export interface Recipient {
   note?: string;
   files?: string[];
   grade?: GradeResult;
+  review?: import("../types").ProjectReview;
   gradedAt?: number;
 }
 
@@ -64,6 +65,76 @@ export interface OfferDraft {
   start: string;
   approvedAt?: number;
   letter?: string;
+  sentAt?: number;
+}
+
+export interface CompanyProfile {
+  name: string;
+  logo: string;
+  address: string;
+  hrName: string;
+}
+
+export interface ContactInfo {
+  email?: string;
+  whatsapp?: string;
+  github?: string;
+  linkedin?: string;
+  cv?: string;
+}
+
+export interface Assignment {
+  token: string;
+  candidateId: string;
+  runId?: string;
+  name: string;
+  email?: string;
+  role: string;
+  taskTitle: string;
+  taskBody: string;
+  deadlineAt: number;
+  sentAt: number;
+  reminderAt?: number;
+  status: "sent" | "submitted" | "reviewed";
+  repoUrl?: string;
+  docName?: string;
+  docText?: string;
+  review?: import("../types").ProjectReview;
+}
+
+export interface RoundMark {
+  id: string;
+  kind: "technical" | "hr";
+  date: string;
+  time: string;
+  meet: string;
+  result?: "pass" | "fail";
+  note?: string;
+  at: number;
+}
+
+export interface Notice {
+  id: string;
+  title: string;
+  body: string;
+  href: string;
+  at: number;
+}
+
+export interface EmailDraft {
+  to: string;
+  subject: string;
+  body: string;
+  kind: "test" | "reminder" | "round" | "offer";
+  sent: boolean;
+  token?: string;
+  candidateId?: string;
+}
+
+export interface Nudge {
+  id: string;
+  text: string;
+  href: string;
 }
 
 export type AutoKind = "plan" | "search" | "test" | "offer";
@@ -118,8 +189,15 @@ export interface BoardEntry {
 }
 
 export interface HireState {
-  v: 11;
+  v: 12;
   runs: HireRun[];
   activeId: string | null;
   board: Record<string, BoardEntry>;
+  company: CompanyProfile;
+  contacts: Record<string, ContactInfo>;
+  assignments: Record<string, Assignment>;
+  rounds: Record<string, RoundMark[]>;
+  notices: Notice[];
+  nudge: Nudge | null;
+  preview: EmailDraft[] | null;
 }

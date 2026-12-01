@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
+import { HiringDemoLink } from "@/components/site/demo-links";
 import { Mascot } from "@/components/crew/mascot";
 
 const cols = [
@@ -15,9 +16,9 @@ const cols = [
   {
     title: "For Students",
     links: [
+      { href: "/#for-students", label: "For students" },
+      { href: "/student/login", label: "I'm looking for a job" },
       { href: "/students", label: "How Rise helps" },
-      { href: "/app/student", label: "Check my match" },
-      { href: "/students#steps", label: "The five steps" },
     ],
   },
   {
@@ -57,9 +58,13 @@ export function Footer() {
             <ul className="mt-4 space-y-2.5">
               {c.links.map((l) => (
                 <li key={l.href}>
-                  <Link href={l.href} className="text-[14px] text-ink-2 transition hover:text-brand">
-                    {l.label}
-                  </Link>
+                  {l.href === "/app" ? (
+                    <HiringDemoLink className="text-[14px] text-ink-2 transition hover:text-brand">{l.label}</HiringDemoLink>
+                  ) : (
+                    <Link href={l.href} className="text-[14px] text-ink-2 transition hover:text-brand">
+                      {l.label}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>

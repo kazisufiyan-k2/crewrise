@@ -165,38 +165,32 @@
    Utilities must read var(--rc-*) at the element, not a :root-computed cream hex. */
 html:has(.app-shell),
 .app-shell {
-  --background: #FAFAF9;
-  --color-background: #FAFAF9;
-  --rc-cream: #F6F5F2;
-  --rc-cream-2: #FBFAF8;
-  --rc-line: #EDEBE6;
-  --rc-subtle: #6B6B78;
-  --color-cream: #F6F5F2;
-  --color-cream-2: #FBFAF8;
-  --color-line: #EDEBE6;
-  --color-subtle: #6B6B78;
-  --border: #EDEBE6;
-  --color-border: #EDEBE6;
-  --secondary: #F6F5F2;
-  --muted: #F6F5F2;
-  --accent: #F6F5F2;
-  --input: #EDEBE6;
-  --muted-foreground: #6B6B78;
+  --background: #fafafa;
+  --color-background: #fafafa;
+  --rc-cream: #f6f5f2;
+  --rc-cream-2: #fafafa;
+  --rc-line: #edebe6;
+  --rc-subtle: #6b6b78;
+  --color-cream: #f6f5f2;
+  --color-cream-2: #fafafa;
+  --color-line: #edebe6;
+  --color-subtle: #6b6b78;
+  --border: #edebe6;
+  --color-border: #edebe6;
+  --secondary: #ffffff;
+  --muted: #fafafa;
+  --accent: #fafafa;
+  --input: #edebe6;
+  --muted-foreground: #6b6b78;
 }
 
 html:has(.app-shell) body {
-  background-color: #FAFAF9;
+  background-color: #fafafa;
 }
 
 .app-shell {
-  background-color: #FAFAF9;
-  /* Soft latte/cream wash at the top only, with a tiny lavender hint for depth.
-     Same idea as the previous blue blur — faint, not a beige canvas. */
-  background-image:
-    radial-gradient(72% 32% at 22% 0%, rgba(233, 220, 200, 0.28), transparent 72%),
-    radial-gradient(58% 26% at 78% 0%, rgba(243, 231, 214, 0.30), transparent 70%),
-    radial-gradient(36% 18% at 52% 0%, rgba(228, 226, 255, 0.07), transparent 68%);
-  background-repeat: no-repeat;
+  background-color: #fafafa;
+  background-image: none;
 }
 
 .app-shell .scrollbar-thin {

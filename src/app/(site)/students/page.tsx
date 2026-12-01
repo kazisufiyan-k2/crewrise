@@ -35,8 +35,8 @@ export default function StudentsPage() {
               Add your resume and a job post. Rise shows how well you match, what is missing, and writes a better resume with only what you confirm. Free for students.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/app/student" className="group inline-flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[15px] font-medium text-white transition hover:bg-ink-2">
-                Check my match <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
+              <Link href="/student/login" className="group inline-flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[15px] font-medium text-white transition hover:bg-ink-2">
+                I&apos;m looking for a job <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
               </Link>
               <Link href="/how-it-works#rise" className="inline-flex h-12 items-center rounded-full border border-line bg-white px-6 text-[15px] font-medium text-ink">
                 How Rise works
@@ -145,8 +145,8 @@ export default function StudentsPage() {
             <p className="max-w-xl text-[15px] leading-relaxed text-ink-2">
               <b className="font-semibold text-ink">Built in Surat for students from every town.</b> When a business reviews you, Proof scores your work blind. College name is hidden.
             </p>
-            <Link href="/app/student" className="group inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[14px] font-medium text-white transition hover:bg-ink-2">
-              Try it with a sample <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
+            <Link href="/student/login" className="group inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[14px] font-medium text-white transition hover:bg-ink-2">
+              I&apos;m looking for a job <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
             </Link>
           </Reveal>
         </div>

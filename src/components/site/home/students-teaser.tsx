@@ -1,107 +1,211 @@
 import Link from "next/link";
-import { ArrowRight, Check, CircleHelp, Download, FileText, FileType2, Plus, X } from "lucide-react";
-import { Mascot } from "@/components/crew/mascot";
-import { MatchRing } from "@/components/common/match-ring";
-import { Reveal } from "@/components/common/reveal";
+import { Check } from "lucide-react";
+import { AgentAvatar } from "@/components/crew/agent-avatar";
+import { RiseAccent } from "@/components/site/home/rise-accent";
+import type { AgentId } from "@/lib/types";
 
-const chip = "inline-flex h-6 items-center gap-1 rounded-full px-2 text-[11px] font-medium";
+const STEPS: {
+  agent: AgentId;
+  who: string;
+  title: string;
+  body: string;
+  chips: { label: string; tone: "green" | "ink" }[];
+}[] = [
+  {
+    agent: "proof",
+    who: "Proof",
+    title: "Build proof profile",
+    body: "Projects, skills and a public GitHub link. Nothing is invented. College, skills, projects and a CV.",
+    chips: [
+      { label: "GitHub", tone: "ink" },
+      { label: "CV", tone: "ink" },
+    ],
+  },
+  {
+    agent: "scout",
+    who: "Scout",
+    title: "Take one test",
+    body: "Take the task once. The score stays on your profile.",
+    chips: [{ label: "Test passed", tone: "green" }],
+  },
+  {
+    agent: "rise",
+    who: "Rise",
+    title: "See match % and the gaps",
+    body: "See the skills you have, and the ones that would raise the match. One click on a role that fits.",
+    chips: [{ label: "Match 82%", tone: "green" }],
+  },
+  {
+    agent: "captain",
+    who: "Captain",
+    title: "Track status to offer",
+    body: "Shortlist, task, rounds and offer, each with the date. The tracker updates when a company moves you.",
+    chips: [{ label: "Shortlisted", tone: "green" }],
+  },
+];
 
-function Cell({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
-  return (
-    <div className="relative flex flex-col rounded-2xl border border-line bg-white p-4 text-ink shadow-soft">
-      {n < 4 && (
-        <span className="absolute -right-[19px] top-1/2 z-10 hidden size-6 -translate-y-1/2 place-items-center rounded-full bg-[#0e7a53] text-white ring-2 ring-white md:grid">
-          <ArrowRight className="size-3.5" />
-        </span>
-      )}
-      <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-subtle">
-        <span className="grid size-5 place-items-center rounded-full bg-rise-soft text-[10.5px] font-bold text-[#0e7a53]">{n}</span>
-        {title}
-      </p>
-      <div className="mt-3 flex flex-1 flex-col justify-center">{children}</div>
-    </div>
-  );
-}
+const HOW = ["Build your profile", "Match and apply", "Follow every step"];
 
 export function StudentsTeaser() {
   return (
-    <section className="py-24 sm:py-28">
+    <section id="for-students" className="scroll-mt-24 py-20 sm:py-28">
+      <style>{`
+        @keyframes rc-travel {
+          0% { top: 8px; }
+          100% { top: calc(100% - 16px); }
+        }
+        @keyframes rc-float {
+          50% { transform: translateY(-4px); }
+        }
+        @property --rc-angle {
+          syntax: "<angle>";
+          inherits: false;
+          initial-value: 0deg;
+        }
+        @keyframes rc-sweep {
+          to { --rc-angle: 360deg; }
+        }
+        @keyframes rc-blink {
+          0%, 88%, 100% { transform: scaleY(0); }
+          93%, 96% { transform: scaleY(1); }
+        }
+        .rc-travel {
+          animation: rc-travel 6s ease-in-out infinite alternate;
+        }
+        .rc-float {
+          animation: rc-float 4.8s ease-in-out infinite;
+        }
+        .rc-rise-img { animation: rc-float 5.2s ease-in-out infinite; }
+        .rc-rise-look { transition: transform 140ms linear; }
+        .rc-glass {
+          -webkit-mask-image:
+            linear-gradient(to right, transparent, #000 7%, #000 93%, transparent),
+            linear-gradient(to bottom, transparent, #000 8%, #000 94%, transparent);
+          -webkit-mask-composite: source-in;
+          mask-image:
+            linear-gradient(to right, transparent, #000 7%, #000 93%, transparent),
+            linear-gradient(to bottom, transparent, #000 8%, #000 94%, transparent);
+          mask-composite: intersect;
+        }
+        .rc-lid {
+          position: absolute;
+          z-index: 2;
+          border-radius: 50%;
+          background: #5aae96;
+          transform: scaleY(0);
+          transform-origin: center 35%;
+          animation: rc-blink 5.4s ease-in-out infinite;
+          pointer-events: none;
+        }
+        .rc-lid-l { left: 20.5%; top: 37.6%; width: 20%; height: 14.5%; }
+        .rc-lid-r { left: 43%; top: 38.2%; width: 20.5%; height: 14.2%; animation-delay: 0.04s; }
+        .rc-job-cta {
+          border: 1.5px solid transparent;
+          background:
+            linear-gradient(180deg, rgba(255,255,255,0.92), rgba(226,245,234,0.96)) padding-box,
+            conic-gradient(from var(--rc-angle), rgba(18,138,86,0.35) 0 90%, #f4fff8 96%, #128a56 100%) border-box;
+          animation: rc-sweep 3.8s linear infinite;
+        }
+        .rc-job-cta:hover .rc-knob,
+        .rc-job-cta:focus-visible .rc-knob {
+          left: calc(100% - 48px);
+          box-shadow: inset 0 1px 0 #fff, 0 0 0 6px rgba(34,176,125,0.16), 0 8px 22px rgba(18,138,86,0.35);
+        }
+        .rc-job-cta:hover,
+        .rc-job-cta:focus-visible {
+          padding-left: 22px;
+          padding-right: 58px;
+          box-shadow: 0 0 0 1px rgba(18,138,86,0.35), 0 16px 40px -18px rgba(34,176,125,0.95);
+        }
+      `}</style>
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <Reveal className="relative overflow-hidden rounded-[36px] border border-line bg-gradient-to-br from-[#EAF8F1] via-[#FBF8F3] to-white p-7 text-ink shadow-float sm:p-12">
-          <div className="pointer-events-none absolute inset-0 bg-grid opacity-50 mask-fade-b" />
-          <div className="pointer-events-none absolute -right-16 -top-24 size-[420px] rounded-full bg-[radial-gradient(closest-side,rgba(34,176,125,0.18),transparent)]" />
-          <div className="pointer-events-none absolute -left-20 -bottom-24 size-[340px] rounded-full bg-[radial-gradient(closest-side,rgba(34,176,125,0.10),transparent)]" />
-
-          <div className="relative grid items-center gap-8 lg:grid-cols-[1fr_auto]">
-            <div>
-              <span className="inline-flex items-center gap-2 rounded-full bg-rise-soft px-3 py-1 text-[12px] font-semibold text-[#0e7a53] ring-1 ring-inset ring-rise/20">For students · Free</span>
-              <h2 className="mt-4 max-w-2xl text-balance text-[34px] font-semibold leading-[1.04] tracking-[-0.045em] text-ink sm:text-[48px]">
-                Know your match <span className="font-serif font-normal italic text-[#0e7a53]">before</span> you apply.
-              </h2>
-              <p className="mt-4 max-w-xl text-[16.5px] leading-relaxed text-subtle">
-                Add your resume and a job post. Rise shows what matches, what is missing, and adds only what you confirm.
-              </p>
-              <Link href="/students" className="group mt-7 inline-flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[14.5px] font-semibold text-white transition hover:bg-ink-2">
-                See how it works <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
-              </Link>
+        <div className="relative overflow-hidden rounded-[36px] border border-line bg-[#f7f6f3] px-5 py-8 shadow-float sm:px-10 sm:py-12">
+          <div className="pointer-events-none absolute inset-0 bg-dots opacity-70" aria-hidden />
+          <div className="rc-hero relative mx-auto mb-4 h-[230px] w-[min(100%,300px)] lg:absolute lg:right-8 lg:top-6 lg:mb-0 lg:h-[236px] lg:w-[340px]">
+            <div className="pointer-events-none absolute inset-x-0 top-0 bottom-0" aria-hidden>
+              <div className="absolute inset-3 rounded-[36px] bg-[#63d79a]/45 blur-2xl" />
+              <div className="rc-glass grid h-full grid-cols-4 grid-rows-3 gap-2">
+                {Array.from({ length: 12 }, (_, i) => (
+                  <span
+                    key={i}
+                    className="rounded-2xl border border-[#7dcaa4] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-md"
+                    style={{ backgroundImage: "linear-gradient(165deg, rgba(236,255,246,0.96), rgba(112,208,158,0.82))" }}
+                  />
+                ))}
+              </div>
             </div>
-            <Mascot agent="rise" mood="happy" size={170} className="hidden lg:block" />
+            <div className="absolute inset-x-0 bottom-5 z-10 flex justify-center">
+              <RiseAccent />
+            </div>
           </div>
 
-          <div className="relative mt-10 grid gap-3 md:grid-cols-4">
-            <Cell n={1} title="Add two things">
-              <div className="space-y-2">
-                <div className="flex items-center gap-2.5 rounded-xl border border-line bg-cream/60 px-3 py-2.5">
-                  <FileText className="size-4 text-ink-2" />
-                  <span className="text-[12.5px] font-medium">Resume</span>
-                  <span className="ml-auto text-[11px] text-subtle">PDF or Word</span>
-                </div>
-                <div className="flex items-center gap-2.5 rounded-xl border border-line bg-cream/60 px-3 py-2.5">
-                  <FileText className="size-4 text-ink-2" />
-                  <span className="text-[12.5px] font-medium">Job post</span>
-                  <span className="ml-auto text-[11px] text-subtle">Paste</span>
-                </div>
-              </div>
-            </Cell>
-            <Cell n={2} title="See the match">
-              <div className="flex flex-col items-center">
-                <MatchRing value={53} size={96} stroke={9} color="#22b07d" label="sample" />
-                <div className="mt-3 flex flex-wrap justify-center gap-1">
-                  <span className={`${chip} bg-ok/10 text-[#0d7a4d]`}>
-                    <Check className="size-3" strokeWidth={3} /> Matched
-                  </span>
-                  <span className={`${chip} bg-warn/12 text-[#9a6200]`}>
-                    <CircleHelp className="size-3" strokeWidth={2.6} /> Unclear
-                  </span>
-                  <span className={`${chip} bg-bad/10 text-bad`}>
-                    <X className="size-3" strokeWidth={3} /> Missing
-                  </span>
-                </div>
-              </div>
-            </Cell>
-            <Cell n={3} title="You decide">
-              <div className="space-y-2">
-                <span className={`${chip} h-7 w-full justify-center border border-bad/20 bg-bad/5 text-bad`}>PyTorch</span>
-                <div className="flex gap-1.5">
-                  <span className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-full bg-ok text-[11.5px] font-semibold text-white">
-                    <Plus className="size-3" strokeWidth={3} /> Add to resume
-                  </span>
-                </div>
-                <p className="text-center text-[11px] text-subtle">Only what you confirm</p>
-              </div>
-            </Cell>
-            <Cell n={4} title="Get your file">
-              <div className="space-y-2">
-                <span className="flex h-9 items-center justify-center gap-1.5 rounded-full bg-ink text-[12px] font-semibold text-white">
-                  <Download className="size-3.5" /> Download PDF
-                </span>
-                <span className="flex h-9 items-center justify-center gap-1.5 rounded-full border border-line bg-white text-[12px] font-semibold text-ink">
-                  <FileType2 className="size-3.5" /> Download Word
-                </span>
-              </div>
-            </Cell>
+          <div className="relative max-w-xl lg:max-w-[calc(100%-380px)]">
+            <span className="inline-flex items-center rounded-full bg-rise-soft px-3 py-1 text-[12px] font-semibold text-[#0e7a53] ring-1 ring-inset ring-rise/20">For students</span>
+            <h2 className="mt-4 text-balance text-[32px] font-semibold leading-[1.05] tracking-[-0.045em] text-ink sm:text-[44px]">
+              Get hired on proof, <span className="font-serif font-normal italic text-[#0e7a53]">not just your CV.</span>
+            </h2>
+            <p className="mt-3 text-[16px] leading-relaxed text-subtle">Hiring teams find proof. You show it, then follow the role from apply to offer.</p>
+            <ol className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-2">
+              {HOW.map((step, i) => (
+                <li key={step}>
+                  <span className="font-mono text-[11px] text-subtle">0{i + 1}</span> {step}
+                </li>
+              ))}
+            </ol>
           </div>
-        </Reveal>
+
+          <ol className="relative mx-auto mt-10 max-w-3xl">
+            <span className="pointer-events-none absolute bottom-3 left-[21px] top-3 w-px bg-[#c7ead9] md:left-1/2" aria-hidden />
+            <span className="rc-travel pointer-events-none absolute left-[17px] z-10 size-2.5 rounded-full bg-[#22b07d] shadow-[0_0_0_4px_rgba(34,176,125,0.18),0_0_14px_#22b07d] md:left-[calc(50%-5px)]" aria-hidden />
+            <div className="space-y-4 md:space-y-5">
+              {STEPS.map((step, i) => {
+                const right = i % 2 === 1;
+                return (
+                  <li key={step.title} className="relative grid grid-cols-[44px_1fr] items-center gap-3 md:grid-cols-[1fr_72px_1fr] md:gap-4">
+                    <div className={`relative z-10 flex flex-col items-center md:col-start-2 md:row-start-1 ${right ? "" : ""}`}>
+                      <span className="rc-float grid size-11 place-items-center rounded-full bg-white shadow-soft ring-1 ring-[#c7ead9]" style={{ animationDelay: `${i * 0.4}s` }}>
+                        <AgentAvatar agent={step.agent} size="sm" />
+                      </span>
+                      <span className="mt-1 hidden text-[11px] font-medium text-subtle md:block">{step.who}</span>
+                    </div>
+                    <article className={`relative rounded-2xl border border-line bg-white p-4 shadow-soft after:absolute after:top-1/2 after:hidden after:h-px after:w-6 after:bg-[#c7ead9] md:row-start-1 md:after:block ${right ? "md:col-start-3 md:after:right-full" : "md:col-start-1 md:after:left-full"}`}>
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#0e7a53] md:hidden">{step.who}</p>
+                      <h3 className="text-[15px] font-semibold tracking-tight text-ink">{step.title}</h3>
+                      <p className="mt-1 text-[13px] leading-relaxed text-subtle">{step.body}</p>
+                      <div className="mt-2.5 flex flex-wrap gap-1.5">
+                        {step.chips.map((chip) => (
+                          <span
+                            key={chip.label}
+                            className={
+                              chip.tone === "green"
+                                ? "inline-flex items-center gap-1 rounded-full bg-[#e7f7ef] px-2 py-0.5 text-[11px] font-semibold text-[#0e7a53] ring-1 ring-inset ring-[#b7e4cf]"
+                                : "inline-flex items-center rounded-full bg-ink/[0.04] px-2 py-0.5 text-[11px] font-medium text-ink-2 ring-1 ring-inset ring-ink/10"
+                            }
+                          >
+                            {chip.tone === "green" && <Check className="size-3" strokeWidth={3} />}
+                            {chip.label}
+                          </span>
+                        ))}
+                      </div>
+                    </article>
+                  </li>
+                );
+              })}
+            </div>
+          </ol>
+
+          <div className="relative z-10 mt-8 flex justify-center">
+          <Link
+            href="/student/login"
+            className="rc-job-cta relative inline-flex h-[52px] items-center rounded-full pl-[58px] pr-[22px] text-[14.5px] font-semibold text-[#0c3d2c] transition-[padding,box-shadow] duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#128a56]"
+          >
+            <span className="rc-knob absolute left-[5px] top-[5px] grid size-[42px] place-items-center rounded-full bg-white/55 shadow-[inset_0_1px_0_#fff,0_4px_12px_rgba(16,120,70,0.25)] ring-1 ring-white/80 backdrop-blur-md transition-[left,box-shadow] duration-300 [background-image:radial-gradient(rgba(18,138,86,0.28)_0.6px,transparent_0.7px)] [background-size:5px_5px]">
+              <AgentAvatar agent="rise" size="sm" />
+            </span>
+            I&apos;m looking for a job
+          </Link>
+          </div>
+        </div>
       </div>
     </section>
   );

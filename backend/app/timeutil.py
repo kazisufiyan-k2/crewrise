@@ -14,14 +14,16 @@ def now_ist() -> datetime:
     return datetime.now(IST)
 
 
-def clock() -> str:
-    return now_ist().strftime("%H:%M")
+def clock(dt: datetime | None = None) -> str:
+    """12-hour clock in IST, e.g. '9:51 PM'."""
+    n = now_ist() if dt is None else dt.astimezone(IST)
+    hour = n.hour % 12 or 12
+    return f"{hour}:{n.minute:02d} {n.strftime('%p')}"
 
 
-def stamp() -> str:
-    """Human time like 'Today, 10:21'."""
-    n = now_ist()
-    return f"Today, {n.strftime('%H:%M')}"
+def stamp(dt: datetime | None = None) -> str:
+    """Human time like 'Today, 9:51 PM'."""
+    return f"Today, {clock(dt)}"
 
 
 def iso() -> str:

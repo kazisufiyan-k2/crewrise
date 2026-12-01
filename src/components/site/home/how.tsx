@@ -1,10 +1,10 @@
 "use client";
 
-import { motion, useScroll, useSpring } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { useRef } from "react";
 import { ClipboardList, Search, FileCheck2, ScanSearch, ShieldCheck, Handshake } from "lucide-react";
 import { AgentAvatar } from "@/components/crew/agent-avatar";
-import { SectionTitle } from "@/components/common/reveal";
+import { revealProps, SectionTitle } from "@/components/common/reveal";
 import type { AgentId } from "@/lib/types";
 
 export const STEPS: { icon: typeof ClipboardList; agent: AgentId | "owner"; title: string; text: string; out: string }[] = [
@@ -18,6 +18,7 @@ export const STEPS: { icon: typeof ClipboardList; agent: AgentId | "owner"; titl
 
 export function HowItWorks() {
   const ref = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.7", "end 0.6"] });
   const scaleY = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
 
@@ -43,10 +44,7 @@ export function HowItWorks() {
             {STEPS.map((s, i) => (
               <motion.li
                 key={s.title}
-                initial={{ opacity: 0, x: 24 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true, margin: "-120px" }}
-                transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                {...revealProps(reduce, 0, { x: 16 })}
                 className="relative"
               >
                 <span className="absolute -left-12 top-5 grid size-10 place-items-center rounded-full border border-line bg-white text-[13px] font-semibold text-ink shadow-soft sm:-left-16 sm:size-14 sm:text-[15px]">

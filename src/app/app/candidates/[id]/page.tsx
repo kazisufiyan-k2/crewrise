@@ -5,7 +5,6 @@ import { useParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { ArrowLeft, Briefcase, Check, CircleHelp, ExternalLink, EyeOff, FileCheck2, Globe, MapPin, ScanSearch, UserX, X } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 import { Card, CardHeader, EmptyState } from "@/components/app/page-header";
 import { btn } from "@/components/app/btn";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,11 +14,14 @@ import { MatchRing, scoreColor } from "@/components/common/match-ring";
 import { Pill, badgeTone } from "@/components/common/status";
 import { WhyButton } from "@/components/common/why-button";
 import { CrustdataBadge, OlostepBadge } from "@/components/common/source-badges";
-import { ConfirmAction } from "@/components/common/confirm-action";
 import { AgentAvatar } from "@/components/crew/agent-avatar";
 import { useData } from "@/hooks/use-data";
 import { getCandidate } from "@/lib/api";
-import { STAGE_TITLE, moveCard, openingOf } from "@/lib/hire/store";
+import { STAGE_TITLE, openingOf } from "@/lib/hire/store";
+import { assignmentFor } from "@/lib/hire/closing";
+import { ContactBox, PortfolioIcons } from "@/components/hire/links";
+import { StudentDossier } from "@/components/hire/registered";
+import { columnOf } from "@/lib/hire/stages";
 import { useHire } from "@/hooks/use-hire";
 import { ActorAvatar, actorName } from "@/components/hire/actor";
 import { Ago } from "@/components/hire/ago";
@@ -27,14 +29,19 @@ import { testPackFor } from "@/lib/hire/templates";
 import type { BoardStage, ClaimStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const NEXT: Record<BoardStage, { to: BoardStage | null; label: string }> = {
-  sourced: { to: "worktest", label: "Work test" },
-  worktest: { to: "verified", label: "Verified" },
-  verified: { to: "interview", label: "Interview" },
-  interview: { to: "offer", label: "Offer" },
-  offer: { to: null, label: "Hired" },
+const STAGE_LABEL: Record<BoardStage, string> = {
+  sourced: "Sourced",
+  worktest: "Test sent",
+  "test-sent": "Test sent",
+  submitted: "Submitted",
+  verified: "AI reviewed",
+  "ai-reviewed": "AI reviewed",
+  interview: "Technical round",
+  technical: "Technical round",
+  hr: "HR round",
+  offer: "Offer",
+  joined: "Joined",
 };
-const STAGE_LABEL: Record<BoardStage, string> = { sourced: "Sourced", worktest: "Work test", verified: "Verified", interview: "Interview", offer: "Offer" };
 
 function ClaimStatusPill({ s }: { s: ClaimStatus }) {
   if (s === "verified")
@@ -60,8 +67,8 @@ export default function CandidatePage() {
   const { id } = useParams<{ id: string }>();
   const { data: c, loading } = useData(() => getCandidate(id), [id]);
   const [blind, setBlind] = useState(false);
-  const [confirm, setConfirm] = useState(false);
-  const board = useHire().board;
+  const hire = useHire();
+  const board = hire.board;
 
   if (loading)
     return (
@@ -93,9 +100,9 @@ export default function CandidatePage() {
     );
 
   const entry = board[c.id];
-  const cur = entry?.stage ?? c.stage;
-  const next = NEXT[cur];
+  const cur = columnOf(entry?.stage ?? c.stage);
   const verified = c.claims.filter((x) => x.status === "verified").length;
+  const review = assignmentFor(c.id, hire)?.review;
   const displayName = blind ? "Candidate A" : c.name;
 
   return (
@@ -105,43 +112,29 @@ export default function CandidatePage() {
       </Link>
       <p className="mt-3 max-w-2xl text-[14px] text-subtle">Everything Proof found about this person, with a reason for every score.</p>
 
-      {/* banner */}
-      <div className="relative mt-4 overflow-hidden rounded-[28px] border border-line bg-white shadow-soft">
-        <div
-          className="relative h-36 sm:h-40"
-          style={{
-            background: blind
-              ? "linear-gradient(120deg,#EFE9DE,#F7F2E9)"
-              : "linear-gradient(120deg,#e6e8ff,#f1eefa 55%,#F8F8FA)",
-          }}
-        >
-          <div className="absolute inset-0 bg-dots opacity-50" />
-          <div className="absolute right-4 top-4 flex items-center gap-2 rounded-full bg-white/80 px-3 py-1.5 text-[12.5px] font-medium text-ink-2 backdrop-blur">
-            <EyeOff className="size-3.5" /> Blind view
-            <Switch checked={blind} onCheckedChange={setBlind} size="sm" />
-          </div>
-        </div>
-        <div className="relative z-10 flex flex-col gap-4 px-6 pb-5 sm:flex-row sm:items-end sm:justify-between">
-          <div className="-mt-12 flex items-end gap-4">
-            <PersonAvatar initials={c.initials} hue={c.hue} size={96} blind={blind} className="ring-4 shadow-float" />
-            <div className="pb-0.5">
-              <h1 className="text-[26px] font-semibold tracking-[-0.04em] text-ink">{displayName}</h1>
-              <p className="text-[13.5px] text-subtle">{blind ? "Name, photo and college hidden for fair review" : c.headline}</p>
+      <div className="mt-4 border-b border-line bg-white">
+        <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <PersonAvatar initials={c.initials} hue={c.hue} size={48} blind={blind} />
+            <div>
+              <h1 className="text-[20px] font-semibold tracking-[-0.03em] text-ink">{displayName}</h1>
+              <p className="text-[13px] text-subtle">{blind ? "Name hidden for fair review" : c.headline}</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-2 text-[12.5px] text-subtle">
+              <EyeOff className="size-3.5" /> Blind
+              <Switch checked={blind} onCheckedChange={setBlind} size="sm" />
+            </span>
             <Pill tone="brand" dot>
               {STAGE_LABEL[cur]}
             </Pill>
-            {c.source === "Crustdata" ? <CrustdataBadge /> : <Pill>Resume upload</Pill>}
+            {c.source === "Crustdata" ? <CrustdataBadge /> : <Pill>{c.source === "RiseCrew" ? "RiseCrew" : "Resume upload"}</Pill>}
             <WhyButton reasons={c.why} agent="scout" title={`Why ${c.match}% match?`} className="h-9 px-3" />
-            {next.to ? (
-              <button className={btn.primary} onClick={() => setConfirm(true)}>
-                <Check className="size-4" /> Approve to {next.label}
-              </button>
-            ) : (
-              <Pill tone="green">Final stage</Pill>
-            )}
+            <PortfolioIcons c={c} />
+            <Link href="/app/board" className={btn.primary}>
+              Actions on the board
+            </Link>
           </div>
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-line px-6 py-3 text-[12.5px] text-subtle">
@@ -162,16 +155,16 @@ export default function CandidatePage() {
       </div>
 
       {/* stats */}
-      <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
         {[
           { k: "Skills match", v: `${c.match}%`, s: "vs the skills checklist", col: scoreColor(c.match) },
           { k: "Blind fair score", v: `${c.blindScore}`, s: "out of 100, identity hidden", col: "#4338ca" },
           { k: "Work test", v: c.workTest?.status === "pending" || !c.workTest ? "Pending" : `${c.workTest.score}%`, s: c.workTest?.submitted ?? "Not sent", col: "#16151d" },
           { k: "Claims verified", v: `${verified}/${c.claims.length}`, s: "Checked with Olostep", col: "#16151d" },
         ].map((s, i) => (
-          <motion.div key={s.k} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="rounded-2xl border border-line bg-white p-4 shadow-soft">
+          <motion.div key={s.k} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="rounded-xl border border-line bg-white px-3 py-2.5">
             <p className="text-[12px] font-medium text-subtle">{s.k}</p>
-            <p className="mt-1 text-[26px] font-semibold tabular-nums tracking-[-0.04em]" style={{ color: s.col }}>
+            <p className="mt-0.5 text-[20px] font-semibold tabular-nums tracking-[-0.03em]" style={{ color: s.col }}>
               {s.v}
             </p>
             <p className="text-[11.5px] text-subtle">{s.s}</p>
@@ -295,6 +288,17 @@ export default function CandidatePage() {
             </div>
           </Card>
 
+          <ContactBox c={c} message={`Hi ${c.name.split(" ")[0]}, sharing a note from hiring.`} />
+          <div className="mt-4"><StudentDossier candidateId={c.id} /></div>
+          {review && (
+            <Card className="p-5">
+              <p className="text-[14px] font-semibold text-ink">AI review · {review.score}%</p>
+              <p className="mt-2 text-[13px] text-ink-2">{review.summary}</p>
+              <p className="mt-3 text-[12.5px] text-ink-2"><b>Right. </b>{review.right.join(" · ")}</p>
+              <p className="mt-1 text-[12.5px] text-ink-2"><b>Missing. </b>{review.missing.join(" · ")}</p>
+              <p className="mt-1 text-[12.5px] text-ink-2"><b>Code. </b>{review.issues.join(" · ")}</p>
+            </Card>
+          )}
           <Card className="p-5">
             <p className="text-[14px] font-semibold text-ink">Skills</p>
             <div className="mt-3 flex flex-wrap gap-1.5">
@@ -325,24 +329,6 @@ export default function CandidatePage() {
         </aside>
       </div>
 
-      {next.to && (
-        <ConfirmAction
-          open={confirm}
-          onOpenChange={setConfirm}
-          title={`Move ${c.name} to ${next.label}?`}
-          description={
-            next.to === "offer"
-              ? "Moving to Offer means you plan to hire. Captain will draft an offer for you to review. Nothing is sent automatically."
-              : `Captain will log this and update the Hiring Board. No message is sent to ${c.name.split(" ")[0]} without another approval.`
-          }
-          confirmLabel={`Approve to ${next.label}`}
-          onConfirm={() => {
-            if (!next.to) return;
-            moveCard(c.id, next.to, next.to === "offer" ? "Offer approved by you" : "Approved from the profile");
-            toast.success(`${c.name} moved to ${next.label}`, { description: "Saved on the Hiring Board." });
-          }}
-        />
-      )}
     </div>
   );
 }

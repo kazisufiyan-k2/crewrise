@@ -6,13 +6,14 @@ import { motion, useMotionValueEvent, useScroll } from "framer-motion";
 import { ArrowRight, Menu } from "lucide-react";
 import { useState } from "react";
 import { Logo } from "@/components/brand/logo";
+import { HiringDemoLink, StudentDemoButton } from "@/components/site/demo-links";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
 export const NAV = [
   { href: "/", label: "Home" },
   { href: "/how-it-works", label: "How it works" },
-  { href: "/students", label: "For Students" },
+  { href: "/#for-students", label: "For students" },
   { href: "/about", label: "About us" },
 ];
 
@@ -60,13 +61,13 @@ export function Navbar() {
           <Link href="/login" className="hidden h-9 items-center rounded-full border border-line bg-white px-4 text-[14px] font-medium text-ink transition hover:border-ink/20 sm:inline-flex">
             Log in
           </Link>
-          <Link
-            href="/app"
-            className="group inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[14px] font-medium text-white shadow-[0_6px_16px_-6px_rgba(22,21,29,0.6)] transition hover:bg-ink-2"
-          >
+          <StudentDemoButton className="hidden h-9 items-center rounded-full border border-line bg-white px-3.5 text-[14px] font-medium text-ink transition hover:border-ink/20 md:inline-flex">
+            Student demo
+          </StudentDemoButton>
+          <HiringDemoLink className="group inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[14px] font-medium text-white shadow-[0_6px_16px_-6px_rgba(22,21,29,0.6)] transition hover:bg-ink-2">
             Try demo
             <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-          </Link>
+          </HiringDemoLink>
           <Sheet>
             <SheetTrigger className="grid size-9 place-items-center rounded-full border border-line bg-white md:hidden" aria-label="Open menu">
               <Menu className="size-4" />
@@ -86,6 +87,16 @@ export function Navbar() {
                   <Link href="/login" className="block rounded-xl px-3 py-2.5 text-[15px] font-medium text-ink hover:bg-white">
                     Log in
                   </Link>
+                </li>
+                <li>
+                  <StudentDemoButton className="block w-full rounded-xl px-3 py-2.5 text-left text-[15px] font-medium text-ink hover:bg-white">
+                    Student demo
+                  </StudentDemoButton>
+                </li>
+                <li>
+                  <HiringDemoLink className="block rounded-xl px-3 py-2.5 text-[15px] font-medium text-ink hover:bg-white">
+                    Hiring team demo
+                  </HiringDemoLink>
                 </li>
               </ul>
             </SheetContent>

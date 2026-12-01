@@ -22,7 +22,20 @@ export interface Opening {
   skills: string[];
 }
 
-export type BoardStage = "sourced" | "worktest" | "verified" | "interview" | "offer";
+export type BoardStage =
+  | "sourced"
+  | "worktest"
+  | "test-sent"
+  | "submitted"
+  | "verified"
+  | "ai-reviewed"
+  | "interview"
+  | "technical"
+  | "hr"
+  | "offer"
+  | "joined";
+
+export type BoardColumnId = "sourced" | "test-sent" | "submitted" | "ai-reviewed" | "technical" | "hr" | "offer" | "joined";
 export type ClaimStatus = "verified" | "unclear" | "false";
 
 export interface Claim {
@@ -54,7 +67,7 @@ export interface Candidate {
   match: number;
   blindScore: number;
   stage: BoardStage;
-  source: "Crustdata" | "Resume upload";
+  source: "Crustdata" | "Resume upload" | "RiseCrew";
   badges: string[];
   skills: string[];
   why: Reason[];
@@ -63,6 +76,28 @@ export interface Candidate {
   workTest?: { score: number; status: "passed" | "pending" | "review"; submitted: string };
   timeline: TimelineItem[];
   hue: number;
+  /** Public profile links. LinkedIn is the Crustdata URL when that search returned one. */
+  github?: string;
+  linkedin?: string;
+  cv?: string;
+  email?: string;
+  whatsapp?: string;
+}
+
+export interface InterviewQuestion {
+  q: string;
+  why: string;
+}
+
+/** Proof's read of a submitted repo and write-up. */
+export interface ProjectReview {
+  score: number;
+  right: string[];
+  missing: string[];
+  issues: string[];
+  questions: InterviewQuestion[];
+  summary: string;
+  source?: "live" | "demo";
 }
 
 export interface ChatStep {

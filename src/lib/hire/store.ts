@@ -7,25 +7,43 @@
  * each step is scheduled with a timestamp so a reload picks up where it left off.
  * State is kept in localStorage so the demo survives navigation and refresh.
  */
-import { decideApproval, formatWorkTest, getWorkspace, isLiveApi, moveCandidate, startRun, type WorkspaceData } from "../api";
+import { decideApproval, formatWorkTest, getWorkspace, isLiveApi, moveCandidate, sendWorkTests, startRun, type WorkspaceData } from "../api";
+import { COMPANY } from "../mock/company";
 import { CANDIDATES, CANDIDATES_BY_JOB, OPENINGS } from "../mock";
 import { workspaceFor } from "../mock/workspace";
 import type { BoardStage, Candidate, ChatStep } from "../types";
+import { offerLetter, reminderEmail, taskBody, testEmail } from "./letters";
+import { asCandidate, ensureDemoApp, noteDemoStage, studentsForRole } from "../student-portal/demo";
+import { portfolioOf } from "./portfolio";
 import { PASS_MARK, gradeFor, hoursFromNotes, inferOpening, templateById, testPackFor } from "./templates";
-import type { Actor, AutoKind, BoardEntry, HireRun, HireState, Move, Phase, Recipient, RunEvent, RunMessage, Verification } from "./types";
+import type { Actor, Assignment, AutoKind, BoardEntry, CompanyProfile, EmailDraft, HireRun, HireState, Move, Phase, Recipient, RunEvent, RunMessage, Verification } from "./types";
 
-const KEY = "risecrew-hire-v11";
+const KEY = "risecrew-hire-v12";
+type SavedHire = Omit<HireState, "v"> & { v: number };
 const MIN = 60_000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
 
 export const STAGE_TITLE: Record<BoardStage, string> = {
   sourced: "Sourced",
-  worktest: "Work test",
-  verified: "Verified",
-  interview: "Interview",
+  worktest: "Test sent",
+  "test-sent": "Test sent",
+  submitted: "Submitted",
+  verified: "AI reviewed",
+  "ai-reviewed": "AI reviewed",
+  interview: "Technical round",
+  technical: "Technical round",
+  hr: "HR round",
   offer: "Offer",
+  joined: "Joined",
 };
+
+export const defaultCompany = (): CompanyProfile => ({
+  name: COMPANY.name,
+  logo: COMPANY.logo,
+  address: COMPANY.address,
+  hrName: COMPANY.hrName,
+});
 
 const uid = (p: string) => `${p}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 const first = (name: string) => name.split(" ")[0];
@@ -141,8 +159,62 @@ function seedRuns(now: number): HireRun[] {
   ];
 }
 
+function seedAssignments(now: number): Record<string, Assignment> {
+  return {
+    "seed-kabir": {
+      token: "seed-kabir",
+      candidateId: "kabir-sen",
+      name: "Kabir Sen",
+      role: "ML Engineer",
+      taskTitle: "Work test",
+      taskBody: "",
+      deadlineAt: now + 4 * HOUR,
+      sentAt: now - DAY,
+      reminderAt: now - 40 * MIN,
+      status: "sent",
+    },
+    "seed-samir": {
+      token: "seed-samir",
+      candidateId: "samir-khan",
+      name: "Samir Khan",
+      role: "Frontend Developer",
+      taskTitle: "Work test",
+      taskBody: "",
+      deadlineAt: now - 3 * HOUR,
+      sentAt: now - 3 * DAY,
+      status: "sent",
+    },
+  };
+}
+
 function freshState(now: number): HireState {
-  return { v: 11, runs: seedRuns(now), activeId: null, board: seedBoard(now) };
+  return {
+    v: 12,
+    runs: seedRuns(now),
+    activeId: null,
+    board: seedBoard(now),
+    company: defaultCompany(),
+    contacts: {},
+    assignments: seedAssignments(now),
+    rounds: {},
+    notices: [],
+    nudge: null,
+    preview: null,
+  };
+}
+
+function fillState(s: SavedHire): HireState {
+  return {
+    ...s,
+    v: 12,
+    company: s.company?.name ? s.company : defaultCompany(),
+    contacts: s.contacts ?? {},
+    assignments: s.assignments ?? seedAssignments(Date.now()),
+    rounds: s.rounds ?? {},
+    notices: s.notices ?? [],
+    nudge: s.nudge ?? null,
+    preview: s.preview ?? null,
+  };
 }
 
 /* ---------- store ---------- */
@@ -157,8 +229,8 @@ function load(): HireState {
   try {
     const raw = window.localStorage.getItem(KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as HireState;
-      if (parsed?.v === 11 && Array.isArray(parsed.runs) && parsed.board) return repair(parsed);
+      const parsed = JSON.parse(raw) as SavedHire;
+      if ((parsed?.v === 11 || parsed?.v === 12) && Array.isArray(parsed.runs) && parsed.board) return repair(fillState(parsed));
     }
   } catch {
     /* corrupt storage: start fresh */
@@ -194,12 +266,26 @@ export function getState(): HireState {
     state = load();
     if (typeof window !== "undefined") {
       const s = state;
-      queueMicrotask(() =>
+      queueMicrotask(() => {
         s.runs.forEach((r) => {
           if (r.auto) schedule(r.id);
           else if (r.phase === "searching" && r.liveWait && r.backendId) resumeLive(r.id, r.backendId);
-        }),
-      );
+        });
+        tickReminders();
+      });
+      window.addEventListener("storage", (e) => {
+        if (e.key !== KEY || !e.newValue) return;
+        try {
+          const parsed = JSON.parse(e.newValue) as SavedHire;
+          if (parsed?.v === 11 || parsed?.v === 12) {
+            state = repair(fillState(parsed));
+            listeners.forEach((l) => l());
+          }
+        } catch {
+          /* ignore a bad write from another tab */
+        }
+      });
+      window.setInterval(() => tickReminders(), 60_000);
     }
   }
   return state;
@@ -219,7 +305,13 @@ function commit(next: HireState) {
   listeners.forEach((l) => l());
 }
 
-function updateRun(id: string, fn: (r: HireRun) => HireRun, s: HireState = getState()): HireState {
+export function applyState(fn: (s: HireState) => HireState) {
+  const next = fn(getState());
+  commit(next);
+  return next;
+}
+
+export function updateRun(id: string, fn: (r: HireRun) => HireRun, s: HireState = getState()): HireState {
   return { ...s, runs: s.runs.map((r) => (r.id === id ? { ...fn(r), updatedAt: Date.now() } : r)) };
 }
 
@@ -229,13 +321,14 @@ export const activeRun = (s: HireState) => findRun(s, s.activeId);
 const ev = (by: Actor, text: string, at: number, tool?: string): RunEvent => ({ id: uid("e"), by, text, at, tool });
 const msg = (from: Actor, text: string, at: number, extra: Partial<RunMessage> = {}): RunMessage => ({ id: uid("m"), from, text, at, ...extra });
 
-function logMove(s: HireState, candidateId: string, to: BoardStage, by: Actor, reason: string, at: number, runId?: string, badges?: string[]): HireState {
+export function logMove(s: HireState, candidateId: string, to: BoardStage, by: Actor, reason: string, at: number, runId?: string, badges?: string[]): HireState {
   const cur = s.board[candidateId] ?? { stage: candidateById(candidateId)?.stage ?? "sourced", moves: [] };
   const entry: BoardEntry = {
     stage: to,
     moves: cur.stage === to && cur.moves.length ? [...cur.moves, { from: cur.stage, to, by, reason, at, runId }] : [...cur.moves, { from: cur.moves.length ? cur.stage : null, to, by, reason, at, runId }],
     badges: badges ?? cur.badges,
   };
+  noteDemoStage(candidateId, to, at);
   return { ...s, board: { ...s.board, [candidateId]: entry } };
 }
 
@@ -336,7 +429,8 @@ function script(kind: AutoKind, run: HireRun): Step[] {
         delay: 450,
         apply: (s, r, at) => {
           const next = updateRun(r.id, (x) => ({ ...x, found: i + 1 }), s);
-          return logMove(next, c.id, "sourced", "scout", `${c.source === "Crustdata" ? "Found via Crustdata" : "From an uploaded resume"} · ${c.match}% match`, at, r.id, []);
+          const via = c.source === "RiseCrew" ? "RiseCrew registered" : c.source === "Crustdata" ? "Found via Crustdata" : "From an uploaded resume";
+          return logMove(next, c.id, "sourced", "scout", `${via} · ${c.match}% match`, at, r.id, c.badges);
         },
       }),
     );
@@ -478,7 +572,8 @@ function script(kind: AutoKind, run: HireRun): Step[] {
       apply: (s, r, at) => {
         const c = candidateById(r.offer?.candidateId ?? "");
         if (!c || !r.offer) return s;
-        const letter = `Dear ${c.name},\n\nWe are happy to offer you the role of ${r.role} at Demo Co. (${r.location}).\n\nPay: ${r.offer.salary}\nStart date: ${r.offer.start}\n\nYour work test and interview showed the skills this role needs. Please reply to confirm, or tell us if you have questions.\n\nRegards,\nDemo owner`;
+        const company = s.company ?? defaultCompany();
+        const letter = offerLetter({ company, name: c.name, role: r.role, salary: r.offer.salary, start: r.offer.start });
         return updateRun(
           r.id,
           (x) => ({
@@ -574,7 +669,13 @@ export async function createRun(input: NewRunInput): Promise<string> {
   const role = tpl?.role ?? OPENINGS.find((o) => o.id === openingId)?.title ?? "New role";
   const now = Date.now();
   const id = uid("run");
-  const candidates = data.candidates.slice(0, 4);
+  const extras = isLiveApi()
+    ? []
+    : studentsForRole(role).slice(0, 2).map((stu) => {
+        ensureDemoApp(stu, openingId, role);
+        return asCandidate(stu, openingId);
+      });
+  const candidates = [...data.candidates.slice(0, 4), ...extras];
   const newRun: HireRun = {
     id,
     openingId,
@@ -644,7 +745,7 @@ function planFrom(d: WorkspaceData): HireRun["livePlan"] {
 }
 
 function applyLive(id: string, d: WorkspaceData) {
-  const cands = d.candidates.slice(0, 4);
+  const cands = d.candidates.slice(0, 6);
   if (!cands.length) return;
   commit(
     updateRun(id, (x) => ({
@@ -812,24 +913,124 @@ export function togglePick(id: string, candidateId: string) {
   );
 }
 
-export function sendTest(id: string) {
+function tickReminders() {
+  const s = getState();
+  const now = Date.now();
+  let next = s;
+  const emails: EmailDraft[] = [];
+  for (const a of Object.values(s.assignments)) {
+    if (a.status !== "sent" || a.reminderAt) continue;
+    if (now >= a.deadlineAt || now < a.deadlineAt - 5 * HOUR) continue;
+    const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
+    const mail = reminderEmail({ company: s.company, name: a.name, role: a.role, deadlineAt: a.deadlineAt, link: `${origin}/submit/${a.token}` });
+    next = {
+      ...next,
+      assignments: { ...next.assignments, [a.token]: { ...a, reminderAt: now } },
+      notices: [{ id: uid("n"), title: `Reminder sent to ${a.name}`, body: mail.subject, href: "/app/board", at: now }, ...next.notices].slice(0, 30),
+    };
+    emails.push({
+      ...mail,
+      kind: "reminder",
+      sent: false,
+      to: a.email || "(no email yet — add a contact on the profile)",
+      token: a.token,
+      candidateId: a.candidateId,
+    });
+  }
+  if (!emails.length) return;
+  commit({
+    ...next,
+    preview: emails,
+    nudge: { id: uid("g"), text: `Reminder logged. The board shows the time it went out.`, href: "/app/board" },
+  });
+}
+
+export async function sendTest(id: string) {
   const r = findRun(getState(), id);
-  if (!r || r.phase !== "test-ready" || !r.test.picked.length) return;
+  if (!r || r.phase !== "test-ready" || !r.test.picked.length || !r.test.task) return;
   if (r.backendId) decideApproval(r.backendId, "approve", "work test").catch(() => {});
   const now = Date.now();
+  const deadline = now + 48 * HOUR;
   const order = r.candidates.filter((c) => r.test.picked.includes(c.id));
-  const recipients: Recipient[] = order.map((c) => ({ id: c.id, status: "sent", sentAt: now }));
+  const company = getState().company;
+  const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost:3000";
+  const taskText = taskBody(r.test.task);
+  let built = order.map((c) => {
+    const token = uid("t").replace(/[^a-z0-9]/gi, "").slice(0, 16);
+    const contact = portfolioOf(c, getState().contacts[c.id]);
+    const link = `${origin}/submit/${token}`;
+    const mail = testEmail({ company, name: c.name, role: r.role, taskTitle: r.test.task!.title, taskBody: taskText, deadlineAt: deadline, link });
+    return { c, token, contact, mail, sent: false };
+  });
+  if (isLiveApi()) {
+    try {
+      const res = await sendWorkTests({
+        role: r.role,
+        task: r.test.task,
+        jobId: r.backendId,
+        hours: 48,
+        candidates: built.map((b) => ({ id: b.c.id, name: b.c.name, email: b.contact.email })),
+      });
+      built = built.map((b) => {
+        const found = res.previews.find((x) => x.candidateId === b.c.id);
+        if (!found?.token) return b;
+        return { ...b, token: found.token, sent: found.sent, mail: { subject: found.subject, body: found.body } };
+      });
+    } catch {
+      /* keep the in-app preview so the flow still works */
+    }
+  }
+  const recipients: Recipient[] = built.map((b) => ({ id: b.c.id, status: "sent", sentAt: now }));
+  const assignments = { ...getState().assignments };
+  const previews: EmailDraft[] = built.map((b) => {
+    assignments[b.token] = {
+      token: b.token,
+      candidateId: b.c.id,
+      runId: id,
+      name: b.c.name,
+      email: b.contact.email,
+      role: r.role,
+      taskTitle: r.test.task!.title,
+      taskBody: taskText,
+      deadlineAt: deadline,
+      sentAt: now,
+      status: "sent",
+    };
+    return {
+      to: b.contact.email || "(no email yet — add a contact on the profile)",
+      subject: b.mail.subject,
+      body: b.mail.body,
+      kind: "test",
+      sent: b.sent,
+      token: b.token,
+      candidateId: b.c.id,
+    };
+  });
   let s = updateRun(id, (x) => ({
     ...x,
     phase: "test-out",
     test: { ...x.test, recipients, sentAt: now },
-    events: [...x.events, ev("owner", `Approved sending the work test to ${order.length}`, now), ev("captain", `Sent the work test to ${order.map((c) => first(c.name)).join(", ")}`, now, "Resend")],
-    messages: [...x.messages, msg("captain", `Sent to ${order.length} candidates with a ${x.test.task?.time ?? "2 hour"} limit. Proof grades each answer blind as it comes in.`, now)],
+    events: [
+      ...x.events,
+      ev("owner", `Approved sending the work test to ${order.length}`, now),
+      ev("captain", `Prepared the work test email for ${order.map((c) => first(c.name)).join(", ")}`, now, "Resend"),
+    ],
+    messages: [
+      ...x.messages,
+      msg("captain", `The test is ready for ${order.length} ${order.length === 1 ? "person" : "people"}, due in 2 days. The email preview has the submit link. Proof reviews the work after they submit.`, now),
+    ],
   }));
-  order.forEach((c) => {
-    s = logMove(s, c.id, "worktest", "captain", "Work test sent after your approval", now, id);
+  const names = order.map((c) => first(c.name)).join(", ");
+  s = {
+    ...s,
+    assignments,
+    preview: previews,
+    nudge: { id: uid("g"), text: `Test prepared for ${names}. Share the submit link. Due in 2 days.`, href: `/app/board?run=${id}` },
+  };
+  built.forEach((b) => {
+    s = logMove(s, b.c.id, "test-sent", "captain", "Work test email prepared", now, id);
   });
-  run(startAuto(s, id, "test"), id);
+  commit(s);
 }
 
 export function finishTests(id: string) {
@@ -840,8 +1041,8 @@ export function finishTests(id: string) {
   r.test.recipients.forEach((rc) => {
     const score = rc.grade?.score ?? 0;
     if (score >= PASS_MARK) {
-      s = logMove(s, rc.id, "verified", "proof", `Work test ${score}% · passed blind grading`, now, id);
-      moveCandidate(rc.id, "verified").catch(() => {});
+      s = logMove(s, rc.id, "ai-reviewed", "proof", `Work test ${score}% · passed blind grading`, now, id);
+      moveCandidate(rc.id, "ai-reviewed").catch(() => {});
     }
   });
   const passed = r.test.recipients.filter((rc) => (rc.grade?.score ?? 0) >= PASS_MARK).length;
@@ -960,15 +1161,16 @@ export interface NextAction {
   label: string;
   /** page the action lives on */
   href: string;
-  key: "approve-plan" | "replan" | "go-test" | "format" | "send-test" | "to-board" | "interview" | "go-offer" | "approve-offer" | "new" | "wait";
+  key: "approve-plan" | "replan" | "go-test" | "format" | "send-test" | "to-board" | "open-board" | "interview" | "go-offer" | "approve-offer" | "new" | "wait";
   busy?: boolean;
   owner: boolean;
 }
 
 /** Who to invite: the best passing grade, else the best grade (the owner can still meet them), else the top match. */
 export function interviewPick(r: HireRun): string | undefined {
-  const byScore = [...r.test.recipients].sort((a, b) => (b.grade?.score ?? 0) - (a.grade?.score ?? 0));
-  return (byScore.find((x) => (x.grade?.score ?? 0) >= PASS_MARK) ?? byScore[0])?.id ?? r.candidates[0]?.id;
+  const score = (x: { review?: { score: number }; grade?: { score: number } }) => x.review?.score ?? x.grade?.score ?? 0;
+  const byScore = [...r.test.recipients].sort((a, b) => score(b) - score(a));
+  return (byScore.find((x) => score(x) >= PASS_MARK) ?? byScore[0])?.id ?? r.candidates[0]?.id;
 }
 
 export function nextAction(r: HireRun): NextAction {
@@ -976,7 +1178,6 @@ export function nextAction(r: HireRun): NextAction {
   const wt = `/app/work-test?run=${r.id}`;
   const bd = `/app/board?run=${r.id}`;
   const of = `/app/offer?run=${r.id}`;
-  const recips = r.test.recipients;
   const top = { id: interviewPick(r) };
   switch (r.phase) {
     case "planning":
@@ -997,21 +1198,24 @@ export function nextAction(r: HireRun): NextAction {
       return { label: "Scout is formatting", href: wt, key: "wait", busy: true, owner: false };
     case "test-ready":
       return { label: r.test.picked.length ? `Send test to ${r.test.picked.length}` : "Pick at least one candidate", href: wt, key: "send-test", owner: true };
-    case "test-out": {
-      const sub = recips.filter((x) => x.status !== "sent").length;
-      const graded = recips.filter((x) => x.status === "graded").length;
-      return sub < recips.length
-        ? { label: `Waiting for answers · ${sub} of ${recips.length}`, href: wt, key: "wait", busy: true, owner: false }
-        : { label: `Proof is grading · ${graded} of ${recips.length}`, href: wt, key: "wait", busy: true, owner: false };
-    }
+    case "test-out":
+      return { label: "Track on the Hiring Board", href: bd, key: "open-board", owner: true };
     case "graded":
       return { label: "Next: Hiring Board", href: wt, key: "to-board", owner: true };
     case "board": {
-      const c = candidateById(top?.id ?? "");
-      return { label: c ? `Invite ${first(c.name)} to interview` : "Move someone to Interview", href: bd, key: "interview", owner: true };
+      const passed = [...r.test.recipients].sort((a, b) => (b.review?.score ?? b.grade?.score ?? 0) - (a.review?.score ?? a.grade?.score ?? 0))[0];
+      const c = candidateById(passed?.id ?? top?.id ?? "");
+      return { label: c ? `Schedule ${first(c.name)}'s technical round` : "Open the Hiring Board", href: bd, key: "open-board", owner: true };
     }
-    case "interview":
-      return { label: "Next: Offer", href: bd, key: "go-offer", owner: true };
+    case "interview": {
+      const pick = r.interviewId ?? top?.id ?? "";
+      const marks = getState().rounds[pick] ?? [];
+      const tech = marks.find((x) => x.kind === "technical");
+      const hr = marks.find((x) => x.kind === "hr");
+      if (hr?.result === "pass") return { label: "Next: Offer", href: bd, key: "go-offer", owner: true };
+      if (tech?.result === "pass") return { label: "Schedule the HR round", href: bd, key: "open-board", owner: true };
+      return { label: "Rounds are on the Hiring Board", href: bd, key: "open-board", owner: true };
+    }
     case "offer-review":
       return { label: "Approve offer", href: of, key: "approve-offer", owner: true };
     case "offer-drafting":
