@@ -34,17 +34,19 @@ export function ProfileChecklist({ score, items, hrefBase = "" }: { score: numbe
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-ink/10">
         <div className="h-full rounded-full bg-rise" style={{ width: `${score}%` }} />
       </div>
-      <ul className="mt-3 divide-y divide-line">
-        {visible.map((item) => (
-          <li key={item.label} className="flex items-center gap-2 py-2.5">
-            {item.done ? <CheckCircle2 className="size-4 shrink-0 text-rise" /> : <Circle className="size-4 shrink-0 text-subtle" />}
-            <span className={cn("min-w-0 flex-1 text-[14px]", item.done ? "text-subtle" : "text-ink")}>{item.label}</span>
-            {!item.done && CHECK_TARGET[item.label] && (
-              <a href={`${hrefBase}#${CHECK_TARGET[item.label]}`} className="text-[13px] font-medium text-ink underline-offset-2 hover:underline">Add</a>
-            )}
-          </li>
-        ))}
-      </ul>
+      {visible.length > 0 && (
+        <ul className="mt-3 divide-y divide-line">
+          {visible.map((item) => (
+            <li key={item.label} className="flex items-center gap-2 py-2.5">
+              {item.done ? <CheckCircle2 className="size-4 shrink-0 text-rise" /> : <Circle className="size-4 shrink-0 text-subtle" />}
+              <span className={cn("min-w-0 flex-1 text-[14px]", item.done ? "text-subtle" : "text-ink")}>{item.label}</span>
+              {!item.done && CHECK_TARGET[item.label] && (
+                <a href={`${hrefBase}#${CHECK_TARGET[item.label]}`} className="text-[13px] font-medium text-ink underline-offset-2 hover:underline">Add</a>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
       {items.length > 4 && (
         <button type="button" className="mt-1 text-[13px] font-medium text-subtle hover:text-ink" onClick={() => setOpen((v) => !v)}>{open ? "Show less" : "Show all"}</button>
       )}

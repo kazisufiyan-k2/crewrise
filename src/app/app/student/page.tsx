@@ -76,6 +76,14 @@ export default function StudentPage() {
   useEffect(() => {
     if (!signedIn()) return;
     roles().then((list) => setOpenRoles(list.map((r) => ({ title: r.title, location: r.location })))).catch(() => {});
+    getProfile()
+      .then((profile) => {
+        if (profile.cvText.trim().length > 30) {
+          setResumeText(profile.cvText);
+          setFileName(profile.cvName || "resume.txt");
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const additions: Addition[] = useMemo(

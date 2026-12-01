@@ -324,26 +324,36 @@ def _push_phone(user_id: str, phone: str) -> None:
         store.upsert_candidate(cand)
 
 
+_ROLE_SKILLS = (
+    ("engineer", "AI Engineer", ["Python", "PyTorch", "Hugging Face", "RAG"]),
+    ("frontend", "Frontend Developer", ["React", "TypeScript", "Next.js", "Accessibility"]),
+    ("design", "UI/UX Designer", ["Figma", "Design systems", "User research", "Prototyping"]),
+    ("market", "Digital Marketer", ["SEO", "Google Ads", "Campaign planning", "Analytics"]),
+    ("account", "Accountant", ["Tally Prime", "GST returns", "Bank reconciliation", "Excel"]),
+)
+
+
+def _has_skill(have: list[str], skill: str) -> bool:
+    needle = skill.lower()
+    return any(needle in name or name in needle for name in have)
+
+
 def rise_tips(data: dict[str, Any]) -> list[str]:
-    tips: list[str] = []
-    edu = data.get("education") or {}
-    if not edu.get("school"):
-        tips.append("Add your college, degree and branch.")
-    if not data.get("headline"):
-        tips.append("Add a one-line headline for the roles you want.")
-    if not data.get("phone"):
-        tips.append("Add a WhatsApp number. Hiring teams see it only after you are shortlisted.")
-    if not (data.get("experience") or data.get("projects")):
-        tips.append("Add an internship or a project you actually did.")
-    known = " ".join(data.get("skills") or []).lower()
-    for target in data.get("targets") or []:
-        for word in ("docker", "sql", "pytorch", "react", "typescript"):
-            if word in target.lower() and word not in known:
-                tips.append(f"Your target role mentions {word}. Add it only if you have used it.")
-    nxt = strength(data)["next"]
-    if nxt not in tips:
-        tips.append(nxt)
-    return tips[:4]
+    gaps = [item["label"] for item in strength(data)["items"] if not item["done"]]
+    known = [str(s).lower() for s in (data.get("skills") or [])]
+    aimed = " ".join(data.get("targets") or []).lower()
+    skill_tips: list[str] = []
+    for word, title, skills in _ROLE_SKILLS:
+        if word not in aimed:
+            continue
+        for skill in skills:
+            if _has_skill(known, skill):
+                continue
+            skill_tips.append(f"Add {skill} if you have used it. It raises your match for {title}.")
+            if len(skill_tips) >= 2:
+                break
+        break
+    return gaps + skill_tips
 
 
 def strength(data: dict[str, Any]) -> dict[str, Any]:
@@ -988,6 +998,30 @@ def seed_demo() -> None:
     for name, email, city, targets, skills, github, availability, salary in people:
         signup(email=email, password="demo1234", name=name, role="student")
         row = _sql().query_one("select id from portal_users where email = ?", (email,))
+        extra = {}
+        text = f"{name} {city} " + " ".join(skills)
+        if email == "aarav.shah@example.com":
+            skills = ["Python", "PyTorch", "Hugging Face"]
+            text = (
+                "Aarav Shah, AI engineer in Bengaluru. B.Tech Computer Science, "
+                "Riverside Institute of Technology, 2026. Machine learning intern at Northwind Labs. "
+                "Projects: DocFinder and TicketSort. Skills: Python, PyTorch, Hugging Face."
+            )
+            extra = {
+                "headline": "AI engineer · PyTorch and Hugging Face",
+                "about": "I build small model demos and retrieval tools. I just finished a machine learning internship.",
+                "phone": "+919812345670",
+                "linkedin": "https://www.linkedin.com/in/aarav-shah-demo",
+                "portfolio": "https://example.com/aarav-shah",
+                "education": {"school": "Riverside Institute of Technology", "degree": "B.Tech", "branch": "Computer Science", "year": "2026", "cgpa": "8.6"},
+                "experience": [{"company": "Northwind Labs", "role": "Machine learning intern", "type": "Internship", "start": "Jun 2025", "end": "Aug 2025", "location": "Bengaluru", "description": "Built a retrieval demo over product notes with Python and PyTorch."}],
+                "projects": [
+                    {"name": "DocFinder", "overview": "Search over a folder of notes.", "tech": "Python, Hugging Face", "github": "https://github.com/huggingface/transformers", "live": "https://huggingface.co"},
+                    {"name": "TicketSort", "overview": "Grouped support notes with a Hugging Face model.", "tech": "Python, PyTorch", "github": "https://github.com/huggingface/datasets"},
+                ],
+                "skillLevels": {"Python": "Strong", "PyTorch": "Strong", "Hugging Face": "Working"},
+                "cvName": "Aarav-Shah-CV.txt",
+            }
         save_profile(
             row["id"],
             {
@@ -1000,7 +1034,8 @@ def seed_demo() -> None:
                 "availability": availability,
                 "salary": salary,
                 "openToWork": True,
-                "cvText": f"{name} {city} " + " ".join(skills),
+                "cvText": text,
+                **extra,
             },
         )
 

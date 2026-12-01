@@ -27,6 +27,8 @@ export interface DemoStudent {
   cvKind?: string;
   cvNote?: string;
   hiredRole?: string;
+  savedRoles?: string[];
+  skillLevels?: Record<string, string>;
   proof: { ok: boolean; note: string; skills: { name: string; evidence: string }[] } | null;
 }
 
@@ -43,12 +45,91 @@ export interface DemoApp {
   letter?: string;
   decision?: string;
   submitToken?: string;
+  deadlineAt?: string;
 }
 
 const KEY = "risecrew-student-v1";
 
+const AARAV_CV = `Aarav Shah
+AI engineer · Bengaluru
+
+I build small model demos and retrieval tools in Python. Looking for an AI engineer role.
+
+Education
+B.Tech, Computer Science, Riverside Institute of Technology, 2026
+
+Experience
+Machine learning intern, Northwind Labs, Bengaluru — Jun 2025 to Aug 2025
+Built a retrieval demo over product notes with Python and PyTorch.
+
+Projects
+DocFinder — search over a folder of notes. Python, Hugging Face.
+TicketSort — grouped support notes with a Hugging Face model.
+
+Skills
+Python (strong), PyTorch (strong), Hugging Face (working)`;
+
 export const SEED: DemoStudent[] = [
-  { id: "stu-aarav", email: "aarav.shah@example.com", password: "demo1234", name: "Aarav Shah", city: "Bengaluru", targets: ["AI engineer"], skills: ["Python", "PyTorch"], github: "https://github.com/huggingface", linkedin: "", portfolio: "", availability: "2 weeks", salary: "18-24 LPA", openToWork: true, cvText: "Aarav Shah Python PyTorch", proof: null },
+  {
+    id: "stu-aarav",
+    email: "aarav.shah@example.com",
+    password: "demo1234",
+    name: "Aarav Shah",
+    city: "Bengaluru",
+    targets: ["AI engineer"],
+    skills: ["Python", "PyTorch", "Hugging Face"],
+    skillLevels: { Python: "Strong", PyTorch: "Strong", "Hugging Face": "Working" },
+    github: "https://github.com/huggingface",
+    linkedin: "https://www.linkedin.com/in/aarav-shah-demo",
+    portfolio: "https://example.com/aarav-shah",
+    availability: "2 weeks",
+    salary: "18-24 LPA",
+    openToWork: true,
+    headline: "AI engineer · PyTorch and Hugging Face",
+    about: "I build small model demos and retrieval tools. I just finished a machine learning internship and I am open to AI engineer roles.",
+    phone: "+919812345670",
+    education: { school: "Riverside Institute of Technology", degree: "B.Tech", branch: "Computer Science", year: "2026", cgpa: "8.6" },
+    experience: [{
+      company: "Northwind Labs",
+      role: "Machine learning intern",
+      type: "Internship",
+      start: "Jun 2025",
+      end: "Aug 2025",
+      location: "Bengaluru",
+      dates: "Jun 2025 – Aug 2025",
+      description: "Built a retrieval demo over product notes with Python and PyTorch.",
+    }],
+    projects: [
+      {
+        name: "DocFinder",
+        title: "DocFinder",
+        overview: "Search over a folder of notes.",
+        description: "A small retrieval demo over product notes.",
+        tech: "Python, Hugging Face",
+        github: "https://github.com/huggingface/transformers",
+        live: "https://huggingface.co",
+        link: "https://github.com/huggingface/transformers",
+        dates: "2025",
+      },
+      {
+        name: "TicketSort",
+        title: "TicketSort",
+        overview: "Grouped support notes with a Hugging Face model.",
+        description: "Classified short support notes into a few topics.",
+        tech: "Python, PyTorch",
+        github: "https://github.com/huggingface/datasets",
+        link: "https://github.com/huggingface/datasets",
+        dates: "2025",
+      },
+    ],
+    languages: ["English", "Hindi", "Gujarati"],
+    cvText: AARAV_CV,
+    cvName: "Aarav-Shah-CV.txt",
+    cvKind: "text",
+    cvNote: "Demo CV loaded with the profile.",
+    savedRoles: ["mkt-del"],
+    proof: null,
+  },
   { id: "stu-neha", email: "neha.kapoor@example.com", password: "demo1234", name: "Neha Kapoor", city: "Pune", targets: ["Frontend developer"], skills: ["React", "TypeScript"], github: "https://github.com/vercel", linkedin: "", portfolio: "", availability: "Immediate", salary: "12-18 LPA", openToWork: true, cvText: "Neha Kapoor React TypeScript", proof: null },
   { id: "stu-imran", email: "imran.qureshi@example.com", password: "demo1234", name: "Imran Qureshi", city: "Surat", targets: ["Accountant"], skills: ["Tally Prime", "GST"], github: "", linkedin: "", portfolio: "", availability: "30 days", salary: "25-30k / month", openToWork: true, cvText: "Imran Qureshi Tally GST", proof: null },
   { id: "stu-diya", email: "diya.menon@example.com", password: "demo1234", name: "Diya Menon", city: "Mumbai", targets: ["UI designer"], skills: ["Figma"], github: "https://github.com/figma", linkedin: "", portfolio: "", availability: "1 month", salary: "", openToWork: true, cvText: "Diya Menon Figma", proof: null },
@@ -61,8 +142,57 @@ interface Bag {
   notices: { id: string; studentId: string; text: string; at: string }[];
 }
 
+const SEED_APPS: DemoApp[] = [
+  {
+    id: "app-stu-aarav-ai-blr",
+    studentId: "stu-aarav",
+    openingId: "ai-blr",
+    candidateId: "reg-stu-aarav",
+    role: "AI Engineer",
+    status: "technical",
+    score: 82,
+    events: [
+      { status: "shortlisted", label: "Shortlisted", at: "2026-11-20T04:30:00.000Z" },
+      { status: "test_sent", label: "Task sent", at: "2026-11-22T06:15:00.000Z" },
+      { status: "technical", label: "Technical round", at: "2026-11-28T08:00:00.000Z" },
+    ],
+  },
+  {
+    id: "app-stu-aarav-fe-remote",
+    studentId: "stu-aarav",
+    openingId: "fe-remote",
+    candidateId: "reg-stu-aarav",
+    role: "Frontend Developer",
+    status: "test_sent",
+    deadlineAt: "2026-12-04T12:30:00.000Z",
+    events: [
+      { status: "shortlisted", label: "Shortlisted", at: "2026-11-24T05:00:00.000Z" },
+      { status: "test_sent", label: "Task sent", at: "2026-11-26T07:40:00.000Z" },
+    ],
+  },
+  {
+    id: "app-stu-aarav-design-mum",
+    studentId: "stu-aarav",
+    openingId: "design-mum",
+    candidateId: "reg-stu-aarav",
+    role: "UI/UX Designer",
+    status: "shortlisted",
+    events: [{ status: "shortlisted", label: "Shortlisted", at: "2026-11-18T09:10:00.000Z" }],
+  },
+];
+
+const SEED_NOTICES: Bag["notices"] = [
+  { id: "n-aarav-technical", studentId: "stu-aarav", text: "AI Engineer: technical round is scheduled.", at: "2026-11-28T08:00:00.000Z" },
+  { id: "n-aarav-task", studentId: "stu-aarav", text: "Frontend Developer: the work test was sent.", at: "2026-11-26T07:40:00.000Z" },
+  { id: "n-aarav-shortlist", studentId: "stu-aarav", text: "UI/UX Designer: you were shortlisted.", at: "2026-11-18T09:10:00.000Z" },
+];
+
+function clone<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
 function blank(): Bag {
-  return { students: SEED.map((s) => ({ ...s, skills: [...s.skills], targets: [...s.targets] })), session: null, apps: [], notices: [] };
+  return { students: SEED.map(clone), session: null, apps: SEED_APPS.map(clone), notices: SEED_NOTICES.map(clone) };
 }
 
 export function loadBag(): Bag {
@@ -90,7 +220,22 @@ export function currentStudent(): DemoStudent | null {
 
 export function loginDemo(email: string, password: string): string | null {
   const bag = loadBag();
-  const stu = bag.students.find((s) => s.email === email.trim().toLowerCase() && s.password === password);
+  const emailKey = email.trim().toLowerCase();
+  const seed = SEED.find((s) => s.email === emailKey && s.password === password);
+  if (seed) {
+    const fresh = clone(seed);
+    const idx = bag.students.findIndex((s) => s.id === fresh.id || s.email === fresh.email);
+    if (idx >= 0) bag.students[idx] = fresh;
+    else bag.students.push(fresh);
+    bag.apps = [...bag.apps.filter((a) => a.studentId !== fresh.id), ...SEED_APPS.filter((a) => a.studentId === fresh.id).map(clone)];
+    bag.notices = [...SEED_NOTICES.filter((n) => n.studentId === fresh.id).map(clone), ...bag.notices.filter((n) => n.studentId !== fresh.id)];
+    bag.session = fresh.id;
+    save(bag);
+    localStorage.removeItem("risecrew-note-seen");
+    document.cookie = "rc_role=student; path=/; max-age=1209600";
+    return fresh.id;
+  }
+  const stu = bag.students.find((s) => s.email === emailKey && s.password === password);
   if (!stu) return null;
   bag.session = stu.id;
   save(bag);

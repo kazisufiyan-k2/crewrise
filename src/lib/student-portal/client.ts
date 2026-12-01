@@ -1,4 +1,5 @@
 import { isLiveApi } from "../api";
+import { OPENINGS } from "../mock/openings";
 import {
   currentStudent,
   demoApps,
@@ -129,18 +130,29 @@ export async function runProof(): Promise<Profile> {
   return call("/student-portal/proof", { method: "POST" });
 }
 
+function hasSkill(have: string[], skill: string) {
+  const needle = skill.toLowerCase();
+  return have.some((name) => name.includes(needle) || needle.includes(name));
+}
+
 function toProfile(stu: DemoStudent): Profile {
   const checks = [stu.name, stu.cvText.length > 40, stu.skills.length, stu.github, stu.linkedin, stu.city, stu.targets.length, stu.availability, stu.openToWork];
   const labels = ["Add your name", "Upload a CV so skills can be read", "Add skills", "Add a public GitHub link", "Add a LinkedIn link", "Add your city", "Add a target role", "Add availability or notice period", "Turn on open to work"];
   const done = checks.filter(Boolean).length;
   const next = labels[checks.findIndex((ok) => !ok)] || "Profile is ready for matching";
   const items = labels.map((label, i) => ({ label, done: Boolean(checks[i]) }));
-  const tips = [
-    stu.education?.school ? "" : "Add your college, degree and branch.",
-    stu.headline ? "" : "Add a one-line headline for the roles you want.",
-    stu.phone ? "" : "Add a WhatsApp number. Hiring teams see it only after you are shortlisted.",
-    next,
-  ].filter(Boolean);
+  const have = stu.skills.map((s) => s.toLowerCase());
+  const aimed = stu.targets.join(" ").toLowerCase();
+  const skillTips: string[] = [];
+  const opening = OPENINGS.find((role) => role.title.toLowerCase().split(/[^a-z0-9]+/).some((word) => word.length > 3 && aimed.includes(word)));
+  if (opening) {
+    for (const skill of opening.skills) {
+      if (hasSkill(have, skill)) continue;
+      skillTips.push(`Add ${skill} if you have used it. It raises your match for ${opening.title}.`);
+      if (skillTips.length >= 2) break;
+    }
+  }
+  const tips = [...items.filter((item) => !item.done).map((item) => item.label), ...skillTips];
   return { ...stu, strength: { score: Math.round((100 * done) / checks.length), next, items }, proof: stu.proof, tips };
 }
 
@@ -234,7 +246,7 @@ export async function roles(): Promise<RoleMatch[]> {
       const missing = o.skills.filter((s) => !stu.skills.some((h) => h.toLowerCase().includes(s.toLowerCase()) || s.toLowerCase().includes(h.toLowerCase())));
       const pct = o.skills.length ? Math.round((100 * (o.skills.length - missing.length)) / o.skills.length) : 60;
       return { jobId: o.id, title: o.title, location: o.location, match: pct, missing: missing.slice(0, 3).map((skill) => ({ skill, links: learn(skill) })), applied: applied.has(o.id) };
-    });
+    }).sort((a, b) => b.match - a.match);
   }
   return call("/student-portal/roles");
 }

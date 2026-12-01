@@ -117,7 +117,7 @@ export default function StudentHome() {
                   <p className="truncate text-[15px] font-semibold text-ink">{role.title}</p>
                   <p className="mt-0.5 flex items-center gap-1 text-[12px] text-subtle"><MapPin className="size-3.5" /> {role.location || "Remote"}</p>
                 </div>
-                <Pill tone={role.match >= 80 ? "green" : "brand"}>{role.match}%</Pill>
+                <Pill tone={role.match >= 80 ? "green" : role.match === 0 ? "gray" : "brand"}>{role.match === 0 ? "Low match" : `${role.match}%`}</Pill>
               </div>
               {role.missing.length > 0 && (
                 <div className="mt-3 space-y-1.5">
