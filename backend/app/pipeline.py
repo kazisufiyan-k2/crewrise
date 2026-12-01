@@ -92,7 +92,7 @@ def db() -> SqliteBackend:
 
 
 def _ensure(sql: SqliteBackend) -> None:
-    key = id(sql)
+    key = str(sql.path)
     if key in _ENSURED:
         return
     sql.conn.executescript(PIPELINE_SQL)
