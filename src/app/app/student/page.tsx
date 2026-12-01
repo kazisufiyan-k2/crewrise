@@ -10,7 +10,7 @@ import { MatchRing } from "@/components/common/match-ring";
 import { Tip } from "@/components/common/tip";
 import { Pill } from "@/components/common/status";
 import { AgentPill, BusyLabel } from "@/components/crew/agent-pill";
-import { Mascot } from "@/components/crew/mascot";
+import { AgentAvatar } from "@/components/crew/agent-avatar";
 import { ResumePaper } from "@/components/student/resume-paper";
 import { isLiveApi, matchResume, rewriteResume } from "@/lib/api";
 import { getProfile, roles, saveProfile, signedIn } from "@/lib/student-portal/client";
@@ -217,7 +217,7 @@ export default function StudentPage() {
   return (
     <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-8">
       <PageHeader
-        title="Student"
+        title="CV & Match"
         sub="Match your resume to a job, add only the skills you really have, and download a better resume."
         actions={
           <AgentPill agent="rise" pulse={false}>
@@ -334,7 +334,7 @@ export default function StudentPage() {
                   </div>
                 </Card>
                 <div className="flex items-start gap-3 rounded-2xl border border-rise/25 bg-rise-soft/70 p-4">
-                  <Mascot agent="rise" mood="idle" size={52} shadow={false} />
+                  <AgentAvatar agent="rise" size="sm" />
                   <p className="text-[12.5px] leading-relaxed text-ink-2">
                     <b className="font-semibold text-ink">Rise only adds what you confirm.</b> Pick &quot;I have this&quot; only if it is true. Anything else can go to your learning plan.
                   </p>

@@ -5,16 +5,17 @@ import { useRouter } from "next/navigation";
 import { FileUp, X } from "lucide-react";
 import { btn } from "@/components/app/btn";
 import Link from "next/link";
-import { AgentNote, Field, fieldClass } from "@/components/student/ui";
+import { AgentAvatar } from "@/components/crew/agent-avatar";
+import { Field, fieldClass, ProfileChecklist, RiseSuggests } from "@/components/student/ui";
 import { toast } from "sonner";
 import { downloadCv, getProfile, polishCv, runProof, saveProfile, signedIn, uploadCv, type Profile } from "@/lib/student-portal/client";
 import { readResumeFile } from "@/lib/student/parse-file";
 
-function Row({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
+function Row({ id, title, hint, children }: { id?: string; title: string; hint: string; children: React.ReactNode }) {
   return (
-    <section className="grid gap-3 border-b border-line py-5 md:grid-cols-3">
+    <section id={id} className="grid scroll-mt-24 gap-3 border-b border-line py-5 md:grid-cols-3">
       <div>
-        <h2 className="text-[14px] font-semibold text-ink">{title}</h2>
+        <h2 className="text-[16px] font-semibold text-ink">{title}</h2>
         <p className="mt-1 text-[12.5px] leading-snug text-subtle">{hint}</p>
       </div>
       <div className="space-y-3 md:col-span-2">{children}</div>
@@ -68,22 +69,20 @@ export default function ProfilePage() {
   };
 
   return (
-    <div data-testid="student-profile" className="bg-white">
-      <div className="border-b border-line pb-4">
-        <h1 className="text-[22px] font-semibold tracking-[-0.03em] text-ink">Profile</h1>
-        <p className="mt-1 text-[13px] text-subtle">What hiring teams see after you turn on open to work. Strength {profile.strength.score}%.</p>
-        {profile.strength.items && (
-          <ul className="mt-3 grid gap-1 sm:grid-cols-2">
-            {profile.strength.items.map((item) => (
-              <li key={item.label} className="text-[12.5px] text-ink-2">{item.done ? "Done" : "To do"} · {item.label}</li>
-            ))}
-          </ul>
-        )}
+    <div data-testid="student-profile" className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-[-0.03em] text-ink">Profile</h1>
+        <p className="mt-1 text-[14px] text-subtle">What hiring teams see after you turn on open to work.</p>
         {profile.hiredRole && !profile.openToWork && (
-          <p className="mt-2 text-[13px] font-medium text-ink">You&apos;re hired at {profile.hiredRole}. Turn open to work back on when you want to be found again.</p>
+          <p className="mt-2 text-[14px] font-medium text-ink">You&apos;re hired at {profile.hiredRole}. Turn open to work back on when you want to be found again.</p>
         )}
       </div>
-      <Row title="Basics" hint="Your name and the one line that sits under it.">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <ProfileChecklist score={profile.strength.score} items={profile.strength.items || []} />
+        <RiseSuggests tips={profile.tips || []} />
+      </div>
+      <div className="rounded-xl border border-line bg-white px-5 shadow-soft">
+      <Row id="profile-basics" title="Basics" hint="Your name and the one line that sits under it.">
         <div className="flex items-center gap-3">
           <span className="grid size-10 place-items-center rounded-full bg-ink text-[12px] font-semibold text-white">{initials}</span>
           <span className="text-[12.5px] text-subtle">Initials stand in for a photo.</span>
@@ -133,7 +132,7 @@ export default function ProfilePage() {
         ))}
         <button type="button" className={btn.ghost} onClick={() => set({ projects: [...(profile.projects || []), { name: "", title: "", overview: "", description: "", tech: "", github: "", live: "", link: "", dates: "" }] })}>Add project</button>
       </Row>
-      <Row title="Skills" hint="Press Enter to add one. Rise will not invent skills for you.">
+      <Row id="profile-skills" title="Skills" hint="Press Enter to add one. Rise will not invent skills for you.">
         <div className="flex flex-wrap gap-1">
           {profile.skills.map((s) => (
             <span key={s} className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-2 py-1 text-[12px]">
@@ -172,14 +171,19 @@ export default function ProfilePage() {
       <Row title="Languages" hint="Comma separated.">
         <Field label="Languages"><input className={fieldClass} value={(profile.languages || []).join(", ")} onChange={(e) => set({ languages: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })} /></Field>
       </Row>
-      <Row title="Links" hint="LinkedIn is stored as a link. It is not scraped.">
+      <Row id="profile-links" title="Links" hint="LinkedIn is stored as a link. It is not scraped.">
         <Field label="GitHub URL"><input className={fieldClass} value={profile.github} onChange={(e) => set({ github: e.target.value })} /></Field>
         <Field label="LinkedIn URL"><input className={fieldClass} value={profile.linkedin} onChange={(e) => set({ linkedin: e.target.value })} /></Field>
         <Field label="Portfolio URL"><input className={fieldClass} value={profile.portfolio} onChange={(e) => set({ portfolio: e.target.value })} /></Field>
         <Field label="Target roles"><input className={fieldClass} value={profile.targets.join(", ")} onChange={(e) => set({ targets: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })} /></Field>
-        {profile.proof && <AgentNote agent="proof" title="Proof" text={profile.proof.note} />}
+        {profile.proof && (
+          <div className="flex items-start gap-2.5 rounded-xl border border-line px-3 py-2.5">
+            <AgentAvatar agent="proof" size="sm" />
+            <p className="text-[14px] text-ink"><span className="font-semibold">Proof. </span>{profile.proof.note}</p>
+          </div>
+        )}
       </Row>
-      <Row title="Availability" hint="Notice period and whether you can be found.">
+      <Row id="profile-availability" title="Availability" hint="Notice period and whether you can be found.">
         <Field label="Notice period"><input className={fieldClass} value={profile.availability} onChange={(e) => set({ availability: e.target.value })} /></Field>
         <Field label="Expected salary"><input className={fieldClass} value={profile.salary} onChange={(e) => set({ salary: e.target.value })} /></Field>
         <label className="flex items-center gap-2 text-[13px] text-ink">
@@ -187,7 +191,7 @@ export default function ProfilePage() {
           Open to work
         </label>
       </Row>
-      <Row title="CV" hint="A Word file keeps its styles. A PDF cannot be edited in place.">
+      <Row id="profile-cv" title="CV" hint="A Word file keeps its styles. A PDF cannot be edited in place.">
         <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-line px-3 py-3 text-[13px] transition hover:border-ink/30">
           <FileUp className="size-4 text-subtle" />
           <span>{cvName || profile.cvName || (profile.cvText ? "CV on file" : "Upload PDF or Word")}</span>
@@ -230,9 +234,9 @@ export default function ProfilePage() {
           }}>Download</button>
           <button type="button" className={btn.ghost} onClick={async () => setProfile(await runProof())}>Check GitHub</button>
         </div>
-        {(profile.tips || []).length > 0 && <AgentNote agent="rise" title="Rise" text={profile.tips!.join(" ")} />}
-        <Link href="/student/cv" className="text-[13px] font-medium text-ink underline">Open CV & Match</Link>
+        <Link href="/student/cv" className="text-[14px] font-medium text-ink underline-offset-2 hover:underline">Open CV & Match</Link>
       </Row>
+      </div>
       {error && <p className="py-3 text-[13px] text-bad">{error}</p>}
       <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-end gap-2 border-t border-line bg-white px-4 py-3 md:-mx-8 md:px-8">
         <button type="button" className={btn.ghost} disabled={busy || !saved} onClick={() => saved && setProfile(saved)}>Cancel</button>

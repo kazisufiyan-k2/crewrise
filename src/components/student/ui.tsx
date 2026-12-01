@@ -1,6 +1,79 @@
+import { useState } from "react";
+import { CheckCircle2, Circle, Lightbulb } from "lucide-react";
 import { AgentAvatar } from "@/components/crew/agent-avatar";
 import { AgentPill } from "@/components/crew/agent-pill";
 import { cn } from "@/lib/utils";
+
+export const studentCard = "rounded-xl border border-line bg-white shadow-soft";
+
+const CHECK_TARGET: Record<string, string> = {
+  "Add your name": "profile-basics",
+  "Upload a CV so skills can be read": "profile-cv",
+  "Add skills": "profile-skills",
+  "Add a public GitHub link": "profile-links",
+  "Add a LinkedIn link": "profile-links",
+  "Add your city": "profile-basics",
+  "Add a target role": "profile-links",
+  "Add availability or notice period": "profile-availability",
+  "Turn on open to work": "profile-availability",
+};
+
+export function ProfileChecklist({ score, items, hrefBase = "" }: { score: number; items: { label: string; done: boolean }[]; hrefBase?: string }) {
+  const [open, setOpen] = useState(false);
+  const todo = items.filter((item) => !item.done);
+  const visible = open ? items : todo.slice(0, 4);
+  return (
+    <section className={cn(studentCard, "p-5")}>
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-[16px] font-semibold text-ink">Complete your profile</h2>
+          <p className="mt-0.5 text-[13px] text-subtle">{todo.length === 0 ? "Everything here is filled in." : `${todo.length} left`}</p>
+        </div>
+        <StrengthRing score={score} />
+      </div>
+      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-ink/10">
+        <div className="h-full rounded-full bg-rise" style={{ width: `${score}%` }} />
+      </div>
+      <ul className="mt-3 divide-y divide-line">
+        {visible.map((item) => (
+          <li key={item.label} className="flex items-center gap-2 py-2.5">
+            {item.done ? <CheckCircle2 className="size-4 shrink-0 text-rise" /> : <Circle className="size-4 shrink-0 text-subtle" />}
+            <span className={cn("min-w-0 flex-1 text-[14px]", item.done ? "text-subtle" : "text-ink")}>{item.label}</span>
+            {!item.done && CHECK_TARGET[item.label] && (
+              <a href={`${hrefBase}#${CHECK_TARGET[item.label]}`} className="text-[13px] font-medium text-ink underline-offset-2 hover:underline">Add</a>
+            )}
+          </li>
+        ))}
+      </ul>
+      {items.length > 4 && (
+        <button type="button" className="mt-1 text-[13px] font-medium text-subtle hover:text-ink" onClick={() => setOpen((v) => !v)}>{open ? "Show less" : "Show all"}</button>
+      )}
+    </section>
+  );
+}
+
+export function RiseSuggests({ tips }: { tips: string[] }) {
+  if (!tips.length) return null;
+  return (
+    <section className={studentCard}>
+      <header className="flex items-center gap-2.5 border-b border-line px-5 py-3.5">
+        <AgentAvatar agent="rise" size="sm" />
+        <div>
+          <p className="text-[16px] font-semibold leading-tight text-ink">Rise suggests</p>
+          <p className="text-[13px] text-subtle">From the gaps on your profile</p>
+        </div>
+      </header>
+      <ul>
+        {tips.map((tip) => (
+          <li key={tip} className="flex items-start gap-2.5 border-b border-line px-5 py-3 last:border-0">
+            <Lightbulb className="mt-0.5 size-4 shrink-0 text-rise" />
+            <p className="text-[14px] leading-snug text-ink">{tip}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (

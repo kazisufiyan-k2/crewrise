@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MapPin, Search } from "lucide-react";
 import { btn } from "@/components/app/btn";
 import { Card } from "@/components/app/page-header";
 import { Pill } from "@/components/common/status";
-import { AgentNote, fieldClass, StrengthRing } from "@/components/student/ui";
+import { fieldClass, ProfileChecklist, RiseSuggests } from "@/components/student/ui";
 import { isLiveApi } from "@/lib/api";
 import { COMPANY } from "@/lib/mock/company";
 import { toast } from "sonner";
@@ -54,48 +55,62 @@ export default function StudentHome() {
 
   return (
     <div data-testid="student-dashboard" className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-[26px] font-semibold tracking-[-0.04em] text-ink">Hello{profile?.name ? `, ${profile.name.split(" ")[0]}` : ""}</h1>
-          <p className="mt-1 text-[13.5px] text-subtle">
-            {profile?.hiredRole && !profile.openToWork ? `You're hired at ${profile.hiredRole}.` : `Next: ${next}`}
-          </p>
-        </div>
-        {profile && <StrengthRing score={profile.strength.score} />}
+      <div>
+        <h1 className="text-2xl font-semibold tracking-[-0.03em] text-ink">Hello{profile?.name ? `, ${profile.name.split(" ")[0]}` : ""}</h1>
+        <p className="mt-1 text-[14px] text-subtle">
+          {profile?.hiredRole && !profile.openToWork ? `You're hired at ${profile.hiredRole}.` : `Next: ${next}`}
+        </p>
       </div>
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           ["Applications", apps.length],
           ["Shortlisted", shortlisted],
           ["Tests passed", passed],
           ["Strong matches", matches],
         ].map(([label, n]) => (
-          <Card key={String(label)} className="px-4 py-3">
-            <p className="text-[12px] text-subtle">{label}</p>
-            <p className="mt-1 text-[22px] font-semibold tracking-tight text-ink">{n}</p>
+          <Card key={String(label)} className="rounded-xl px-5 py-4">
+            <p className="text-[13px] text-subtle">{label}</p>
+            <p className="mt-1 text-2xl font-semibold tracking-tight text-ink">{n}</p>
           </Card>
         ))}
       </div>
       {profile && (
-        <div className="rounded-3xl border border-line bg-white p-4 shadow-soft transition hover:-translate-y-px hover:shadow-float">
-          <AgentNote agent="rise" title="Rise" text={(profile.tips && profile.tips[0]) || next} />
-          {profile.tips && profile.tips.length > 1 && (
-            <ul className="mt-2 space-y-1 pl-10 text-[12.5px] text-ink-2">
-              {profile.tips.slice(1).map((tip) => <li key={tip}>{tip}</li>)}
-            </ul>
-          )}
+        <div className="grid gap-4 lg:grid-cols-2">
+          <ProfileChecklist score={profile.strength.score} items={profile.strength.items || []} hrefBase="/student/profile" />
+          <RiseSuggests tips={profile.tips?.length ? profile.tips : [next]} />
         </div>
       )}
-      {error && <p className="text-[13px] text-bad">{error}</p>}
+      {error && <p className="text-[14px] text-bad">{error}</p>}
+      {apps.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[16px] font-semibold text-ink">Recent applications</h2>
+            <Link href="/student/applications" className="text-[13px] font-medium text-ink hover:underline">View all</Link>
+          </div>
+          <ul className="grid gap-3 md:grid-cols-2">
+            {apps.slice(0, 2).map((app) => (
+              <li key={app.id}>
+                <Link href={`/student/applications/${app.id}`} className="block rounded-xl border border-line bg-white px-5 py-4 shadow-soft transition hover:border-ink/15">
+                  <p className="text-[14px] font-semibold text-ink">{app.role}</p>
+                  <p className="mt-0.5 text-[13px] capitalize text-subtle">{app.status.replaceAll("_", " ")}</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-[16px] font-semibold text-ink">Recommended roles</h2>
+        <button type="button" className={btn.ghost} onClick={() => setSavedOnly((v) => !v)}>{savedOnly ? "All roles" : "Saved"}</button>
+      </div>
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search roles or cities" className={`${fieldClass} pl-9`} />
-        <button type="button" className={`${btn.ghost} mt-2`} onClick={() => setSavedOnly((v) => !v)}>{savedOnly ? "All roles" : "Saved"}</button>
       </div>
       <ul className="grid gap-3 md:grid-cols-2">
         {shown.map((role) => (
           <li key={role.jobId}>
-            <Card className="flex h-full flex-col p-4 transition hover:-translate-y-px hover:border-ink/15 hover:shadow-float">
+            <Card className="flex h-full flex-col rounded-xl p-5 transition hover:border-ink/15">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-[12px] text-subtle">{company}</p>

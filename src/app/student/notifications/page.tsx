@@ -27,9 +27,12 @@ export default function NotificationsPage() {
   }, [router]);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-[26px] font-semibold tracking-[-0.04em] text-ink">Notifications</h1>
+        <div>
+          <h1 className="text-2xl font-semibold tracking-[-0.03em] text-ink">Notifications</h1>
+          <p className="mt-1 text-[14px] text-subtle">Updates when a company moves your application.</p>
+        </div>
         {rows.length > 0 && (
           <button
             type="button"
@@ -43,17 +46,21 @@ export default function NotificationsPage() {
           </button>
         )}
       </div>
-      <ul className="space-y-2">
-        {rows.map((n) => (
-          <li key={n.id}>
-            <Card className="flex items-start gap-3 px-4 py-3">
-              {!seen.includes(n.id) && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand" />}
-              <p className="text-[13.5px] text-ink">{n.href ? <Link href={n.href} className="underline">{n.text}</Link> : n.text}</p>
-            </Card>
-          </li>
-        ))}
-      </ul>
-      {rows.length === 0 && <p className="text-[13px] text-subtle">No updates yet. When a company moves your application, it shows up here.</p>}
+      {rows.length > 0 ? (
+        <Card className="divide-y divide-line rounded-xl">
+          {rows.map((n) => (
+            <div key={n.id} className="flex items-start gap-3 px-5 py-3.5">
+              <span className={`mt-1.5 size-2 shrink-0 rounded-full ${seen.includes(n.id) ? "bg-line" : "bg-rise"}`} />
+              <p className="text-[14px] text-ink">{n.href ? <Link href={n.href} className="hover:underline">{n.text}</Link> : n.text}</p>
+            </div>
+          ))}
+        </Card>
+      ) : (
+        <Card className="rounded-xl px-6 py-10 text-center">
+          <p className="text-[16px] font-semibold text-ink">No updates yet</p>
+          <p className="mt-1 text-[14px] text-subtle">When a company moves your application, it shows up here.</p>
+        </Card>
+      )}
     </div>
   );
 }
