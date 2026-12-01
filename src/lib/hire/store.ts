@@ -13,6 +13,7 @@ import { CANDIDATES, CANDIDATES_BY_JOB, OPENINGS } from "../mock";
 import { workspaceFor } from "../mock/workspace";
 import type { BoardStage, Candidate, ChatStep } from "../types";
 import { offerLetter, reminderEmail, taskBody, testEmail } from "./letters";
+import { asCandidate, ensureDemoApp, noteDemoStage, studentsForRole } from "../student-portal/demo";
 import { portfolioOf } from "./portfolio";
 import { PASS_MARK, gradeFor, hoursFromNotes, inferOpening, templateById, testPackFor } from "./templates";
 import type { Actor, Assignment, AutoKind, BoardEntry, CompanyProfile, EmailDraft, HireRun, HireState, Move, Phase, Recipient, RunEvent, RunMessage, Verification } from "./types";
@@ -327,6 +328,7 @@ export function logMove(s: HireState, candidateId: string, to: BoardStage, by: A
     moves: cur.stage === to && cur.moves.length ? [...cur.moves, { from: cur.stage, to, by, reason, at, runId }] : [...cur.moves, { from: cur.moves.length ? cur.stage : null, to, by, reason, at, runId }],
     badges: badges ?? cur.badges,
   };
+  noteDemoStage(candidateId, to, at);
   return { ...s, board: { ...s.board, [candidateId]: entry } };
 }
 
@@ -427,7 +429,8 @@ function script(kind: AutoKind, run: HireRun): Step[] {
         delay: 450,
         apply: (s, r, at) => {
           const next = updateRun(r.id, (x) => ({ ...x, found: i + 1 }), s);
-          return logMove(next, c.id, "sourced", "scout", `${c.source === "Crustdata" ? "Found via Crustdata" : "From an uploaded resume"} · ${c.match}% match`, at, r.id, []);
+          const via = c.source === "RiseCrew" ? "RiseCrew registered" : c.source === "Crustdata" ? "Found via Crustdata" : "From an uploaded resume";
+          return logMove(next, c.id, "sourced", "scout", `${via} · ${c.match}% match`, at, r.id, c.badges);
         },
       }),
     );
@@ -666,7 +669,13 @@ export async function createRun(input: NewRunInput): Promise<string> {
   const role = tpl?.role ?? OPENINGS.find((o) => o.id === openingId)?.title ?? "New role";
   const now = Date.now();
   const id = uid("run");
-  const candidates = data.candidates.slice(0, 4);
+  const extras = isLiveApi()
+    ? []
+    : studentsForRole(role).slice(0, 2).map((stu) => {
+        ensureDemoApp(stu, openingId, role);
+        return asCandidate(stu, openingId);
+      });
+  const candidates = [...data.candidates.slice(0, 4), ...extras];
   const newRun: HireRun = {
     id,
     openingId,
@@ -736,7 +745,7 @@ function planFrom(d: WorkspaceData): HireRun["livePlan"] {
 }
 
 function applyLive(id: string, d: WorkspaceData) {
-  const cands = d.candidates.slice(0, 4);
+  const cands = d.candidates.slice(0, 6);
   if (!cands.length) return;
   commit(
     updateRun(id, (x) => ({

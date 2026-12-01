@@ -437,7 +437,14 @@ class Store:
         if not c:
             return None
         c.stage = stage  # type: ignore[assignment]
-        return self.upsert_candidate(c)
+        saved = self.upsert_candidate(c)
+        try:
+            from app.student_portal import on_stage_change
+
+            on_stage_change(cand_id, stage)
+        except Exception:  # noqa: BLE001
+            pass
+        return saved
 
     # ----- claims -----
 

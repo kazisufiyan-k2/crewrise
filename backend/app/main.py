@@ -4,6 +4,7 @@ import logging
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app import __version__
 from app.agents import tools as _tools  # noqa: F401  (register tools)
@@ -18,6 +19,7 @@ from app.routers import (
     office,
     openings,
     pipeline as pipeline_router,
+    portal,
     runs,
     student,
     work_test,
@@ -54,11 +56,31 @@ app.include_router(student.router)
 app.include_router(agents_api.router)
 app.include_router(events.router)
 app.include_router(pipeline_router.router)
+app.include_router(portal.router)
+
+_HR = ("/board", "/workspace", "/hiring", "/candidates", "/openings", "/runs", "/work-test", "/office", "/agents", "/events", "/company")
+
+
+@app.middleware("http")
+async def role_wall(request, call_next):
+    if request.method == "OPTIONS":
+        return await call_next(request)
+    header = request.headers.get("authorization")
+    if header and header.lower().startswith("bearer ") and request.url.path.startswith(_HR):
+        from app.student_portal import user_from_header
+
+        user = user_from_header(header)
+        if user and user.get("role") == "student":
+            return JSONResponse({"detail": "Students cannot open hiring tools."}, status_code=403)
+    return await call_next(request)
 
 
 @app.on_event("startup")
 def startup() -> None:
     get_store()
+    from app.student_portal import seed_demo
+
+    seed_demo()
     import os
 
     if os.environ.get("DISABLE_SCHEDULER") == "1":

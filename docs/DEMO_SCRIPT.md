@@ -13,3 +13,13 @@ Company on the board can stay as Demo Co., or open **Company** once and set the 
 7. **Offer.** Approve the draft so Captain writes the letter with the company name and HR name. **Send offer** (preview again). **Confirm joined**. The card sits in **Joined**.
 
 WhatsApp, if a number is saved, is a `wa.me` link with the text filled in. LinkedIn is only the profile URL. Do not promise a paid WhatsApp or LinkedIn API.
+
+## Student side
+
+Log in at `/login` and choose **I'm looking for a job**, or open `/student/login`.
+
+Demo accounts (password `demo1234`): `aarav.shah@example.com`, `neha.kapoor@example.com`, `imran.qureshi@example.com`, `diya.menon@example.com`. With the API running, the same accounts exist in SQLite.
+
+1. Sign up or continue as Aarav. Open Profile, upload a CV, paste a public GitHub URL, turn on open to work, Save, then Check GitHub.
+2. Roles lists open hires with a match % and a learning link. Apply adds the student to that shortlist, tagged RiseCrew registered.
+3. Applications shows each step and its time. When HR sends a test, the submit link is on that application. An offer can be accepted or declined there.

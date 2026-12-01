@@ -275,6 +275,19 @@ def scout_search(state: HiringState) -> HiringState:
             TimelineItem(agent="scout", text=f"Found {cand.name.split()[0]} and matched the skills checklist", time=stamp())
         ]
         people.append(cand)
+    try:
+        from app.student_portal import matching_candidates
+
+        have = {c.id for c in people}
+        extras = matching_candidates(title, state.get("skills") or [], location, state["opening_id"])
+        for extra in extras:
+            if extra.id not in have:
+                people.append(extra)
+                have.add(extra.id)
+    except Exception:
+        import logging
+
+        logging.getLogger("risecrew").exception("registered student merge failed")
     people.sort(key=lambda c: c.match, reverse=True)
     store = get_store()
     for c in people:

@@ -67,7 +67,7 @@ export interface Candidate {
   match: number;
   blindScore: number;
   stage: BoardStage;
-  source: "Crustdata" | "Resume upload";
+  source: "Crustdata" | "Resume upload" | "RiseCrew";
   badges: string[];
   skills: string[];
   why: Reason[];

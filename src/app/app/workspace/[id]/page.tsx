@@ -401,6 +401,7 @@ function LiveWorkspace({ run }: { run: HireRun }) {
                                 <span className="flex items-center gap-2">
                                   <span className="truncate text-[13.5px] font-semibold text-ink group-hover:underline">{c.name}</span>
                                   {c.source === "Crustdata" ? <CrustdataBadge className="h-5 px-2 text-[10.5px]" label="Crustdata" /> : <Pill className="h-5 text-[10.5px]">Resume</Pill>}
+                                  {c.badges.includes("RiseCrew registered") && <Pill className="h-5 text-[10.5px]">RiseCrew registered</Pill>}
                                 </span>
                                 <span className="block truncate text-[12px] text-subtle">
                                   {c.headline} · {c.city} · {c.experience}

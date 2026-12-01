@@ -37,7 +37,11 @@ export default function LoginPage() {
           className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-12"
         >
           <h1 className="text-[34px] font-semibold leading-tight tracking-[-0.045em] text-ink">Welcome back</h1>
-          <p className="mt-2 text-[15px] text-subtle">Log in to your hiring crew, or jump into the demo.</p>
+          <p className="mt-2 text-[15px] text-subtle">Choose how you use RiseCrew.</p>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <Link href="/app" className="rounded-2xl border border-line bg-white px-3 py-3 text-[13px] font-medium text-ink">I&apos;m hiring</Link>
+            <Link href="/student/login" className="rounded-2xl border border-line bg-white px-3 py-3 text-[13px] font-medium text-ink">I&apos;m looking for a job</Link>
+          </div>
 
           <button
             type="button"

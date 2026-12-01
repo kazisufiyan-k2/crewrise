@@ -400,6 +400,12 @@ def review_assignment(candidate_id: str | None = None, token: str | None = None)
         "/app/board",
     )
     BUS.emit(agent="proof", text=f"Reviewed {name}: {score}", tool="GitHub" if not repo.get("error") else "Offline", job_id=row.get("job_id"))
+    try:
+        from app.student_portal import record_score
+
+        record_score(row["candidate_id"], str(task.get("title") or row.get("role") or ""), int(score or 0), str(data.get("summary") or ""))
+    except Exception:  # noqa: BLE001
+        pass
     fresh = db().query_one("select * from assignments where token = ?", (row["token"],))
     return assignment_public(fresh) if fresh else None
 
@@ -495,6 +501,13 @@ def mark_round(*, candidate_id: str, kind: str, result: str, note: str) -> dict[
     if not row:
         return None
     db().execute("update rounds set result = ?, note = ? where id = ?", (result, note, row["id"]))
+    if result == "fail":
+        try:
+            from app.student_portal import mark_rejected
+
+            mark_rejected(candidate_id)
+        except Exception:  # noqa: BLE001
+            pass
     label = "Technical" if kind == "technical" else "HR"
     BUS.emit(agent="owner", text=f"{label} round {result} for candidate {candidate_id}. {note}".strip())
     fresh = db().query_one("select * from rounds where id = ?", (row["id"],))
@@ -520,6 +533,12 @@ def send_offer(*, candidate_id: str, name: str, email: str, role: str, letter: s
     if cand and cand.stage != "joined":
         get_store().move_candidate(cand.id, "offer")
     BUS.emit(agent="captain", text=f"Offer for {name} is ready to send", tool="Resend" if item["sent"] else "Email preview")
+    try:
+        from app.student_portal import remember_letter
+
+        remember_letter(candidate_id, letter)
+    except Exception:  # noqa: BLE001
+        pass
     return {"preview": item}
 
 

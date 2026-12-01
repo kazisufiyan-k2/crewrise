@@ -99,7 +99,7 @@ class Candidate(CamelModel):
     match: int
     blind_score: int
     stage: BoardStage = "sourced"
-    source: Literal["Crustdata", "Resume upload"] = "Crustdata"
+    source: Literal["Crustdata", "Resume upload", "RiseCrew"] = "Crustdata"
     badges: list[str] = Field(default_factory=list)
     skills: list[str] = Field(default_factory=list)
     why: list[Reason] = Field(default_factory=list)
