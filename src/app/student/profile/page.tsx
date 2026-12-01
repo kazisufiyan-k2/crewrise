@@ -4,15 +4,29 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileUp, X } from "lucide-react";
 import { btn } from "@/components/app/btn";
-import { Card } from "@/components/app/page-header";
-import { Pill } from "@/components/common/status";
+import { JobMatch } from "@/components/student/job-match";
 import { AgentNote, Field, fieldClass } from "@/components/student/ui";
 import { downloadCv, getProfile, polishCv, runProof, saveProfile, signedIn, uploadCv, type Profile } from "@/lib/student-portal/client";
 import { readResumeFile } from "@/lib/student/parse-file";
 
+function Row({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
+  return (
+    <section className="grid gap-3 border-b border-line py-5 md:grid-cols-3">
+      <div>
+        <h2 className="text-[14px] font-semibold text-ink">{title}</h2>
+        <p className="mt-1 text-[12.5px] leading-snug text-subtle">{hint}</p>
+      </div>
+      <div className="space-y-3 md:col-span-2">{children}</div>
+    </section>
+  );
+}
+
+const emptyEdu = { school: "", degree: "", branch: "", year: "", cgpa: "" };
+
 export default function ProfilePage() {
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [saved, setSaved] = useState<Profile | null>(null);
   const [skill, setSkill] = useState("");
   const [cvName, setCvName] = useState("");
   const [error, setError] = useState("");
@@ -23,19 +37,25 @@ export default function ProfilePage() {
       router.replace("/student/login");
       return;
     }
-    getProfile().then(setProfile).catch((err) => setError(err.message));
+    getProfile().then((p) => {
+      setProfile(p);
+      setSaved(p);
+    }).catch((err) => setError(err.message));
   }, [router]);
 
   if (!profile) return <p className="text-[13px] text-subtle">{error || "Loading profile…"}</p>;
 
   const set = (patch: Partial<Profile>) => setProfile({ ...profile, ...patch });
+  const edu = { ...emptyEdu, ...profile.education };
   const initials = profile.name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() || "").join("") || "ST";
 
   const save = async (extra?: Partial<Profile>) => {
     setBusy(true);
     setError("");
     try {
-      setProfile(await saveProfile({ ...profile, ...extra }));
+      const next = await saveProfile({ ...profile, ...extra });
+      setProfile(next);
+      setSaved(next);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save.");
     } finally {
@@ -43,237 +63,167 @@ export default function ProfilePage() {
     }
   };
 
-  const addSkills = (raw: string) => {
-    const next = raw.split(",").map((s) => s.trim()).filter(Boolean);
-    if (!next.length) return;
-    set({ skills: [...new Set([...profile.skills, ...next])] });
-    setSkill("");
-  };
-
   return (
-    <div data-testid="student-profile" className="grid items-start gap-4 lg:grid-cols-[240px_1fr]">
-      <Card className="p-4 lg:sticky lg:top-4">
-        <span className="grid size-12 place-items-center rounded-full bg-ink text-[14px] font-semibold text-white">{initials}</span>
-        <p className="mt-3 text-[16px] font-semibold text-ink">{profile.name || "Your name"}</p>
-        <p className="text-[13px] text-ink-2">{profile.headline || profile.targets[0] || "Add a headline"}</p>
-        <p className="text-[13px] text-subtle">{profile.education?.school || "Add your college"}</p>
-        <p className="text-[13px] text-subtle">{profile.city || "Add a city"}</p>
-        <div className="mt-3">{profile.openToWork ? <Pill tone="green">Open to work</Pill> : <Pill>Not open</Pill>}</div>
-        <ul className="mt-3 space-y-1 text-[12.5px]">
-          {profile.github && <li><a className="underline" href={profile.github}>GitHub</a></li>}
-          {profile.linkedin && <li><a className="underline" href={profile.linkedin}>LinkedIn</a></li>}
-          {profile.portfolio && <li><a className="underline" href={profile.portfolio}>Portfolio</a></li>}
-        </ul>
-        <div className="mt-4 space-y-2">
-          <AgentNote agent="proof" title="Proof agent verified" text={profile.proof?.note || "Check GitHub to verify public work."} />
-          <div className="rounded-2xl border border-line p-2">
-            <AgentNote agent="rise" title="Rise" text={(profile.tips && profile.tips[0]) || profile.strength.next} />
-            <ul className="mt-1 space-y-1 pl-9 text-[12px] text-ink-2">
-              {(profile.tips || []).slice(1).map((tip) => <li key={tip}>{tip}</li>)}
-            </ul>
-          </div>
+    <div data-testid="student-profile" className="bg-white">
+      <div className="border-b border-line pb-4">
+        <h1 className="text-[22px] font-semibold tracking-[-0.03em] text-ink">Profile</h1>
+        <p className="mt-1 text-[13px] text-subtle">What hiring teams see after you turn on open to work.</p>
+        {profile.hiredRole && !profile.openToWork && (
+          <p className="mt-2 text-[13px] font-medium text-ink">You&apos;re hired at {profile.hiredRole}. Turn open to work back on when you want to be found again.</p>
+        )}
+      </div>
+      <Row title="Basics" hint="Your name and the one line that sits under it.">
+        <div className="flex items-center gap-3">
+          <span className="grid size-10 place-items-center rounded-full bg-ink text-[12px] font-semibold text-white">{initials}</span>
+          <span className="text-[12.5px] text-subtle">Initials stand in for a photo.</span>
         </div>
-      </Card>
-      <div className="space-y-3">
-        <Card className="space-y-3 p-4">
-          <h2 className="text-[14px] font-semibold">Basics</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Name"><input className={fieldClass} value={profile.name} onChange={(e) => set({ name: e.target.value })} /></Field>
-            <Field label="City"><input className={fieldClass} value={profile.city} onChange={(e) => set({ city: e.target.value })} /></Field>
-            <Field label="Headline"><input className={fieldClass} value={profile.headline || ""} onChange={(e) => set({ headline: e.target.value })} /></Field>
-          <Field label="About"><input className={fieldClass} value={profile.about || ""} onChange={(e) => set({ about: e.target.value })} /></Field>
-          <Field label="Target roles"><input className={fieldClass} value={profile.targets.join(", ")} onChange={(e) => set({ targets: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })} /></Field>
-          <Field label="WhatsApp"><input className={fieldClass} value={profile.phone || ""} placeholder="+91" onChange={(e) => set({ phone: e.target.value })} /></Field>
-          </div>
-          <label className="flex items-center gap-2 text-[13px] font-medium text-ink">
-            <input type="checkbox" checked={profile.openToWork} onChange={(e) => set({ openToWork: e.target.checked })} />
-            Open to work
-          </label>
-        </Card>
-        <Card className="space-y-3 p-4">
-          <h2 className="text-[14px] font-semibold">Education</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="College"><input className={fieldClass} value={profile.education?.school || ""} onChange={(e) => set({ education: { school: e.target.value, degree: profile.education?.degree || "", branch: profile.education?.branch || "", year: profile.education?.year || "", cgpa: profile.education?.cgpa || "" } })} /></Field>
-            <Field label="Degree"><input className={fieldClass} value={profile.education?.degree || ""} onChange={(e) => set({ education: { ...(profile.education || { school: "", branch: "", year: "", cgpa: "" }), degree: e.target.value } })} /></Field>
-            <Field label="Branch"><input className={fieldClass} value={profile.education?.branch || ""} onChange={(e) => set({ education: { ...(profile.education || { school: "", degree: "", year: "", cgpa: "" }), branch: e.target.value } })} /></Field>
-            <Field label="Graduation year"><input className={fieldClass} value={profile.education?.year || ""} onChange={(e) => set({ education: { ...(profile.education || { school: "", degree: "", branch: "", cgpa: "" }), year: e.target.value } })} /></Field>
-            <Field label="CGPA (optional)"><input className={fieldClass} value={profile.education?.cgpa || ""} onChange={(e) => set({ education: { ...(profile.education || { school: "", degree: "", branch: "", year: "" }), cgpa: e.target.value } })} /></Field>
-          </div>
-        </Card>
-        <Card className="space-y-3 p-4">
-          <h2 className="text-[14px] font-semibold">Experience</h2>
-          {(profile.experience || []).map((row, i) => (
-            <div key={i} className="grid gap-2 sm:grid-cols-2">
-              {(["company", "role", "dates", "description"] as const).map((key) => (
-                <Field key={key} label={key}>
-                  <input className={fieldClass} value={row[key]} onChange={(e) => {
-                    const experience = [...(profile.experience || [])];
-                    experience[i] = { ...row, [key]: e.target.value };
-                    set({ experience });
-                  }} />
-                </Field>
-              ))}
-            </div>
-          ))}
-          <button type="button" className={btn.ghost} onClick={() => set({ experience: [...(profile.experience || []), { company: "", role: "", dates: "", description: "" }] })}>Add internship</button>
-        </Card>
-        <Card className="space-y-3 p-4">
-          <h2 className="text-[14px] font-semibold">Projects</h2>
-          {(profile.projects || []).map((row, i) => (
-            <div key={i} className="grid gap-2 sm:grid-cols-2">
-              {(["title", "link", "tech", "description"] as const).map((key) => (
-                <Field key={key} label={key}>
-                  <input className={fieldClass} value={row[key]} onChange={(e) => {
-                    const projects = [...(profile.projects || [])];
-                    projects[i] = { ...row, [key]: e.target.value };
-                    set({ projects });
-                  }} />
-                </Field>
-              ))}
-            </div>
-          ))}
-          <button type="button" className={btn.ghost} onClick={() => set({ projects: [...(profile.projects || []), { title: "", link: "", tech: "", description: "" }] })}>Add project</button>
-        </Card>
-        <Card className="space-y-3 p-4">
-          <h2 className="text-[14px] font-semibold">Certifications and languages</h2>
-          <Field label="Languages"><input className={fieldClass} value={(profile.languages || []).join(", ")} onChange={(e) => set({ languages: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })} /></Field>
-          {(profile.certifications || []).map((row, i) => (
-            <div key={i} className="grid gap-2 sm:grid-cols-3">
-              {(["name", "issuer", "year"] as const).map((key) => (
-                <Field key={key} label={key}>
-                  <input className={fieldClass} value={row[key]} onChange={(e) => {
-                    const certifications = [...(profile.certifications || [])];
-                    certifications[i] = { ...row, [key]: e.target.value };
-                    set({ certifications });
-                  }} />
-                </Field>
-              ))}
-            </div>
-          ))}
-          <button type="button" className={btn.ghost} onClick={() => set({ certifications: [...(profile.certifications || []), { name: "", issuer: "", year: "" }] })}>Add certification</button>
-        </Card>
-        <Card className="space-y-3 p-4">
-          <h2 className="text-[14px] font-semibold">Skills</h2>
-          <div className="flex flex-wrap gap-1">
-            {profile.skills.map((s) => (
-              <button key={s} type="button" className="inline-flex items-center gap-1 rounded-full bg-ink/5 px-2 py-1 text-[12px]" onClick={() => set({ skills: profile.skills.filter((x) => x !== s) })}>
-                {s} <X className="size-3" />
-              </button>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Name"><input className={fieldClass} value={profile.name} onChange={(e) => set({ name: e.target.value })} /></Field>
+          <Field label="Headline"><input className={fieldClass} value={profile.headline || ""} onChange={(e) => set({ headline: e.target.value })} /></Field>
+        </div>
+        <Field label="About"><input className={fieldClass} value={profile.about || ""} onChange={(e) => set({ about: e.target.value })} /></Field>
+      </Row>
+      <Row title="Contact" hint="WhatsApp is shown to a company only after they shortlist you.">
+        <Field label="WhatsApp"><input className={fieldClass} value={profile.phone || ""} placeholder="+91" onChange={(e) => set({ phone: e.target.value })} /></Field>
+      </Row>
+      <Row title="Education" hint="College, degree and the year you finish.">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="College"><input className={fieldClass} value={edu.school} onChange={(e) => set({ education: { ...edu, school: e.target.value } })} /></Field>
+          <Field label="Degree"><input className={fieldClass} value={edu.degree} onChange={(e) => set({ education: { ...edu, degree: e.target.value } })} /></Field>
+          <Field label="Branch"><input className={fieldClass} value={edu.branch} onChange={(e) => set({ education: { ...edu, branch: e.target.value } })} /></Field>
+          <Field label="Graduation year"><input className={fieldClass} value={edu.year} onChange={(e) => set({ education: { ...edu, year: e.target.value } })} /></Field>
+          <Field label="CGPA, optional"><input className={fieldClass} value={edu.cgpa} onChange={(e) => set({ education: { ...edu, cgpa: e.target.value } })} /></Field>
+        </div>
+      </Row>
+      <Row title="Experience" hint="Internships and jobs you actually did.">
+        {(profile.experience || []).map((row, i) => (
+          <div key={i} className="grid gap-2 sm:grid-cols-2">
+            {(["company", "role", "dates", "description"] as const).map((key) => (
+              <Field key={key} label={key}><input className={fieldClass} value={row[key]} onChange={(e) => {
+                const experience = [...(profile.experience || [])];
+                experience[i] = { ...row, [key]: e.target.value };
+                set({ experience });
+              }} /></Field>
             ))}
           </div>
-          <Field label="Add a skill">
-            <input
-              className={fieldClass}
-              value={skill}
-              placeholder="Type a skill and press Enter"
-              onChange={(e) => setSkill(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === ",") {
-                  e.preventDefault();
-                  addSkills(skill);
-                }
-              }}
-            />
-          </Field>
-        </Card>
-        <Card className="space-y-3 p-4">
-          <h2 className="text-[14px] font-semibold">Links</h2>
-          <Field label="GitHub URL"><input className={fieldClass} value={profile.github} onChange={(e) => set({ github: e.target.value })} /></Field>
-          <Field label="LinkedIn URL (link only)"><input className={fieldClass} value={profile.linkedin} onChange={(e) => set({ linkedin: e.target.value })} /></Field>
-          <Field label="Portfolio URL"><input className={fieldClass} value={profile.portfolio} onChange={(e) => set({ portfolio: e.target.value })} /></Field>
-        </Card>
-        <Card className="space-y-3 p-4">
-          <h2 className="text-[14px] font-semibold">Availability</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Notice period"><input className={fieldClass} value={profile.availability} onChange={(e) => set({ availability: e.target.value })} /></Field>
-            <Field label="Expected salary"><input className={fieldClass} value={profile.salary} onChange={(e) => set({ salary: e.target.value })} /></Field>
+        ))}
+        <button type="button" className={btn.ghost} onClick={() => set({ experience: [...(profile.experience || []), { company: "", role: "", dates: "", description: "" }] })}>Add internship</button>
+      </Row>
+      <Row title="Projects" hint="A title, link and the tools you used.">
+        {(profile.projects || []).map((row, i) => (
+          <div key={i} className="grid gap-2 sm:grid-cols-2">
+            {(["title", "link", "tech", "description"] as const).map((key) => (
+              <Field key={key} label={key}><input className={fieldClass} value={row[key]} onChange={(e) => {
+                const projects = [...(profile.projects || [])];
+                projects[i] = { ...row, [key]: e.target.value };
+                set({ projects });
+              }} /></Field>
+            ))}
           </div>
-        </Card>
-        <Card className="space-y-3 p-4">
-          <h2 className="text-[14px] font-semibold">CV</h2>
-          <label className="flex cursor-pointer flex-col items-center gap-1 rounded-2xl border border-dashed border-line bg-cream/50 px-4 py-5 text-center transition hover:border-ink/20">
-            <FileUp className="size-4 text-subtle" />
-            <span className="text-[13px] font-medium text-ink">{cvName || (profile.cvText ? "CV on file" : "Drop a PDF or Word file")}</span>
-            <span className="text-[12px] text-subtle">We read the text to suggest skills. Nothing is invented.</span>
-            <input
-              type="file"
-              accept=".pdf,.docx,application/pdf"
-              className="sr-only"
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                setCvName(file.name);
-                try {
-                  const cvText = await readResumeFile(file, { minChars: 8 });
-                  const data = await file.arrayBuffer();
-                  const bytes = new Uint8Array(data);
-                  let bin = "";
-                  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-                  const fileBase64 = btoa(bin);
-                  const kind = file.name.toLowerCase().endsWith(".pdf") ? "pdf" : "docx";
-                  setProfile(await uploadCv({ name: file.name, kind, text: cvText, fileBase64 }));
-                } catch (err) {
-                  setError(err instanceof Error ? err.message : "Could not read that file.");
-                }
-              }}
-            />
-          </label>
-          {profile.cvNote && <p className="text-[12.5px] text-subtle">{profile.cvNote}</p>}
-          {profile.cvText && (
-            <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-2xl bg-cream/70 p-3 font-sans text-[12.5px] text-ink-2">{profile.cvText}</pre>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={btn.secondary} onClick={async () => setProfile(await polishCv())}>Update CV with Rise</button>
-            <button
-              type="button"
-              className={btn.ghost}
-              onClick={async () => {
-                const file = await downloadCv();
-                if (!file.fileBase64) return;
-                const bytes = Uint8Array.from(atob(file.fileBase64), (c) => c.charCodeAt(0));
-                const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement("a");
-                a.href = url;
-                a.download = file.name || "cv.docx";
-                a.click();
-                URL.revokeObjectURL(url);
-              }}
-            >
-              Download
+        ))}
+        <button type="button" className={btn.ghost} onClick={() => set({ projects: [...(profile.projects || []), { title: "", link: "", tech: "", description: "" }] })}>Add project</button>
+      </Row>
+      <Row title="Skills" hint="Press Enter to add one. Rise will not invent skills for you.">
+        <div className="flex flex-wrap gap-1">
+          {profile.skills.map((s) => (
+            <button key={s} type="button" className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-2 py-1 text-[12px] transition hover:border-ink/30" onClick={() => set({ skills: profile.skills.filter((x) => x !== s) })}>
+              {s} <X className="size-3" />
             </button>
-          </div>
-        </Card>
-        {profile.proof && (
-          <Card className="space-y-2 p-4">
-            <h2 className="text-[14px] font-semibold">Verified skills</h2>
-            <p className="text-[13px] text-subtle">{profile.proof.note}</p>
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {profile.proof.skills.map((s) => (
-                <li key={s.name} className="rounded-2xl border border-line px-3 py-2">
-                  <p className="text-[13px] font-semibold">{s.name}</p>
-                  <p className="text-[12px] text-subtle">{s.evidence}</p>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )}
-        {error && <p className="text-[13px] text-bad">{error}</p>}
-        <div className="sticky bottom-3 flex gap-2 rounded-2xl border border-line bg-white/95 p-2 shadow-float backdrop-blur">
-          <button type="button" className={btn.primary} disabled={busy} onClick={() => save()}>Save</button>
-          <button
-            type="button"
-            className={btn.secondary}
-            disabled={busy}
-            onClick={async () => {
-              await save();
-              setProfile(await runProof());
-            }}
-          >
-            Check GitHub
-          </button>
-          <span className="ml-auto self-center pr-2 text-[12px] text-subtle">Strength {profile.strength.score}%</span>
+          ))}
         </div>
+        <Field label="Add a skill">
+          <input className={fieldClass} value={skill} onChange={(e) => setSkill(e.target.value)} onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === ",") {
+              e.preventDefault();
+              const next = skill.split(",").map((s) => s.trim()).filter(Boolean);
+              if (next.length) set({ skills: [...new Set([...profile.skills, ...next])] });
+              setSkill("");
+            }
+          }} />
+        </Field>
+      </Row>
+      <Row title="Certifications" hint="Name, issuer and year.">
+        {(profile.certifications || []).map((row, i) => (
+          <div key={i} className="grid gap-2 sm:grid-cols-3">
+            {(["name", "issuer", "year"] as const).map((key) => (
+              <Field key={key} label={key}><input className={fieldClass} value={row[key]} onChange={(e) => {
+                const certifications = [...(profile.certifications || [])];
+                certifications[i] = { ...row, [key]: e.target.value };
+                set({ certifications });
+              }} /></Field>
+            ))}
+          </div>
+        ))}
+        <button type="button" className={btn.ghost} onClick={() => set({ certifications: [...(profile.certifications || []), { name: "", issuer: "", year: "" }] })}>Add certification</button>
+      </Row>
+      <Row title="Languages" hint="Comma separated.">
+        <Field label="Languages"><input className={fieldClass} value={(profile.languages || []).join(", ")} onChange={(e) => set({ languages: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })} /></Field>
+      </Row>
+      <Row title="Links" hint="LinkedIn is stored as a link. It is not scraped.">
+        <Field label="GitHub URL"><input className={fieldClass} value={profile.github} onChange={(e) => set({ github: e.target.value })} /></Field>
+        <Field label="LinkedIn URL"><input className={fieldClass} value={profile.linkedin} onChange={(e) => set({ linkedin: e.target.value })} /></Field>
+        <Field label="Portfolio URL"><input className={fieldClass} value={profile.portfolio} onChange={(e) => set({ portfolio: e.target.value })} /></Field>
+        <Field label="Target roles"><input className={fieldClass} value={profile.targets.join(", ")} onChange={(e) => set({ targets: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })} /></Field>
+        {profile.proof && <AgentNote agent="proof" title="Proof" text={profile.proof.note} />}
+      </Row>
+      <Row title="Availability" hint="Notice period and whether you can be found.">
+        <Field label="Notice period"><input className={fieldClass} value={profile.availability} onChange={(e) => set({ availability: e.target.value })} /></Field>
+        <Field label="Expected salary"><input className={fieldClass} value={profile.salary} onChange={(e) => set({ salary: e.target.value })} /></Field>
+        <label className="flex items-center gap-2 text-[13px] text-ink">
+          <input type="checkbox" checked={profile.openToWork} onChange={(e) => set({ openToWork: e.target.checked })} />
+          Open to work
+        </label>
+      </Row>
+      <Row title="CV" hint="A Word file keeps its styles. A PDF cannot be edited in place.">
+        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-line px-3 py-3 text-[13px] transition hover:border-ink/30">
+          <FileUp className="size-4 text-subtle" />
+          <span>{cvName || profile.cvName || (profile.cvText ? "CV on file" : "Upload PDF or Word")}</span>
+          <input type="file" accept=".pdf,.docx,application/pdf" className="sr-only" onChange={async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            setCvName(file.name);
+            try {
+              const cvText = await readResumeFile(file, { minChars: 8 });
+              const bytes = new Uint8Array(await file.arrayBuffer());
+              let bin = "";
+              for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+              const next = await uploadCv({ name: file.name, kind: file.name.toLowerCase().endsWith(".pdf") ? "pdf" : "docx", text: cvText, fileBase64: btoa(bin) });
+              setProfile(next);
+              setSaved(next);
+            } catch (err) {
+              setError(err instanceof Error ? err.message : "Could not read that file.");
+            }
+          }} />
+        </label>
+        {profile.cvNote && <p className="text-[12.5px] text-subtle">{profile.cvNote}</p>}
+        {profile.cvText && <pre className="max-h-36 overflow-auto whitespace-pre-wrap rounded-lg border border-line bg-white p-3 font-sans text-[12.5px] text-ink-2">{profile.cvText}</pre>}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={btn.secondary} onClick={async () => {
+            const next = await polishCv();
+            setProfile(next);
+            setSaved(next);
+          }}>Update CV with Rise</button>
+          <button type="button" className={btn.ghost} onClick={async () => {
+            const file = await downloadCv();
+            if (!file.fileBase64) return;
+            const bytes = Uint8Array.from(atob(file.fileBase64), (c) => c.charCodeAt(0));
+            const blob = new Blob([bytes]);
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = file.name || "cv.docx";
+            a.click();
+            URL.revokeObjectURL(url);
+          }}>Download</button>
+          <button type="button" className={btn.ghost} onClick={async () => setProfile(await runProof())}>Check GitHub</button>
+        </div>
+        {(profile.tips || []).length > 0 && <AgentNote agent="rise" title="Rise" text={profile.tips!.join(" ")} />}
+        <JobMatch resumeText={profile.cvText || [profile.name, profile.headline, ...(profile.skills || [])].filter(Boolean).join("\n")} />
+      </Row>
+      {error && <p className="py-3 text-[13px] text-bad">{error}</p>}
+      <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-end gap-2 border-t border-line bg-white px-4 py-3 md:-mx-8 md:px-8">
+        <button type="button" className={btn.ghost} disabled={busy || !saved} onClick={() => saved && setProfile(saved)}>Cancel</button>
+        <button type="button" className={btn.primary} disabled={busy} onClick={() => save()}>Save</button>
       </div>
     </div>
   );

@@ -139,3 +139,31 @@ def test_profile_fields_phone_and_cv_layout(client):
     shown = client.get(f"/student-portal/shared/{me}").json()
     assert shown["whatsapp"] == "+919876543210"
     assert shown["education"]["school"] == "NIT Surat"
+
+
+def test_hired_student_is_left_out_of_later_search(client):
+    token = _auth(client, email="hired.student@example.com", name="Hired Student")
+    headers = {"Authorization": f"Bearer {token}"}
+    client.put(
+        "/student-portal/profile",
+        json={"openToWork": True, "targets": ["AI engineer"], "skills": ["Python"], "city": "Pune"},
+        headers=headers,
+    )
+    me = client.get("/auth/me", headers=headers).json()["id"]
+    job = next(j for j in client.get("/openings").json() if "AI" in j["title"])
+    applied = client.post("/student-portal/apply", json={"jobId": job["id"]}, headers=headers).json()
+    from app.student_portal import _sql, decide, matching_candidates
+
+    _sql().execute("update applications set status = 'offer' where id = ?", (applied["id"],))
+    active = matching_candidates("AI Engineer", ["Python"], "Pune", "other-role-1")
+    mine = next(p for p in active if p.name == "Hired Student")
+    assert "In process" in mine.badges
+    decide(me, applied["id"], "accept")
+    profile = client.get("/student-portal/profile", headers=headers).json()
+    assert profile["openToWork"] is False
+    assert profile["hiredRole"]
+    later = matching_candidates("AI Engineer", ["Python"], "Pune", "other-role-2")
+    assert all(p.name != "Hired Student" for p in later)
+    client.put("/student-portal/profile", json={"openToWork": True}, headers=headers)
+    back = matching_candidates("AI Engineer", ["Python"], "Pune", "other-role-3")
+    assert any(p.name == "Hired Student" for p in back)

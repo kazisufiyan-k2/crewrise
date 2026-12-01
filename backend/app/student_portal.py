@@ -206,6 +206,7 @@ def _blank_profile(name: str) -> dict[str, Any]:
         "cvKind": "",
         "cvNote": "",
         "cvChoice": "",
+        "hiredRole": "",
         "proof": None,
     }
 
@@ -600,6 +601,8 @@ def on_stage_change(candidate_id: str, stage: str) -> None:
         (mapped[0], _dump(events), token, deadline, row["id"]),
     )
     _notify(row["user_id"], f"{row['role']}: {mapped[1]}.", f"/student/applications/{row['id']}")
+    if mapped[0] == "joined":
+        mark_unavailable(row["user_id"], row["role"])
 
 
 def record_score(candidate_id: str, role: str, score: int, summary: str) -> None:
@@ -654,6 +657,7 @@ def decide(user_id: str, app_id: str, decision: str) -> dict[str, Any]:
             (_dump(events), app_id),
         )
         get_store().move_candidate(row["candidate_id"], "joined")
+        mark_unavailable(user_id, row["role"])
     else:
         events.append({"status": "rejected", "label": "Offer declined", "at": iso()})
         _sql().execute(
@@ -704,6 +708,28 @@ def _notify(user_id: str, text: str, href: str) -> None:
         "insert into student_notices (id, text, user_id, href, created_at) values (?, ?, ?, ?, ?)",
         (uuid4().hex[:12], text, user_id, href, iso()),
     )
+
+
+def mark_unavailable(user_id: str, role: str) -> None:
+    current = _raw_profile(user_id)
+    if not current.get("name") and not current.get("skills"):
+        return
+    current["openToWork"] = False
+    current["hiredRole"] = role
+    for extra in ("strength", "tips", "hasCv"):
+        current.pop(extra, None)
+    _sql().execute(
+        "insert into student_profiles (user_id, data) values (?, ?) on conflict(user_id) do update set data = excluded.data",
+        (user_id, _dump(current)),
+    )
+
+
+def _in_process(user_id: str, job_id: str) -> bool:
+    row = _sql().query_one(
+        "select id from applications where user_id = ? and job_id != ? and status not in ('joined', 'rejected')",
+        (user_id, job_id),
+    )
+    return bool(row)
 
 
 def _shortlisted(user_id: str) -> bool:
@@ -901,6 +927,9 @@ def matching_candidates(title: str, skills: list[Any], location: str, job_id: st
 
         cand = get_store().get_candidate(cid)
         if cand:
+            if _in_process(row["user_id"], job_id) and "In process" not in cand.badges:
+                cand.badges = [*cand.badges, "In process"]
+                get_store().upsert_candidate(cand)
             out.append(cand)
         existing = _sql().query_one(
             "select id from applications where user_id = ? and job_id = ?",

@@ -94,6 +94,7 @@ export interface Profile {
   cvNote?: string;
   hasCv?: boolean;
   tips?: string[];
+  hiredRole?: string;
   proof: { ok: boolean; note: string; skills: { name: string; evidence: string }[] } | null;
   strength: { score: number; next: string };
 }

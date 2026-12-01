@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ArrowLeft, Check, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { AgentAvatar } from "@/components/crew/agent-avatar";
+import { AgentPill } from "@/components/crew/agent-pill";
 import { btn } from "@/components/app/btn";
 import { isLiveApi } from "@/lib/api";
 import { login, signup } from "@/lib/student-portal/client";
@@ -41,7 +42,7 @@ export default function StudentLogin() {
 
   return (
     <div data-testid="student-signup" className="grid min-h-dvh lg:grid-cols-[1fr_1.05fr]">
-      <div className="flex flex-col bg-background px-6 py-6 sm:px-12">
+      <div className="flex flex-col bg-white px-6 py-6 sm:px-12">
         <div className="flex items-center justify-between">
           <Logo />
           <Link href="/" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-subtle transition hover:text-ink">
@@ -98,18 +99,22 @@ export default function StudentLogin() {
       <div className="relative hidden overflow-hidden bg-ink lg:block">
         <div className="absolute inset-0 opacity-[0.08] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:22px_22px]" />
         <div className="absolute -right-32 -top-32 size-[520px] rounded-full bg-[radial-gradient(closest-side,rgba(143,132,255,0.4),transparent)]" />
-        <div className="relative flex h-full flex-col justify-between p-12 text-white">
+        <div className="relative flex h-full flex-col justify-center gap-10 p-12 text-white">
           <p className="max-w-md text-[34px] font-semibold leading-[1.08] tracking-[-0.045em]">Get hired on proof, not just your CV.</p>
-          <div className="grid max-w-lg grid-cols-2 gap-2">
-            {CREW.map(([id, name, line]) => (
-              <div key={id} className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/5 px-3 py-2.5 transition hover:bg-white/10">
-                <AgentAvatar agent={id} size="sm" />
-                <span>
-                  <span className="block text-[13px] font-semibold">{name}</span>
-                  <span className="block text-[12px] text-white/65">{line}</span>
-                </span>
-              </div>
-            ))}
+          <div>
+            <p className="pb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/50">Your crew</p>
+            <ul className="max-w-md space-y-1">
+              {CREW.map(([id, name, line]) => (
+                <li key={id} className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition hover:bg-white/10">
+                  <AgentAvatar agent={id} size="sm" />
+                  <span className="min-w-0 flex-1 leading-tight">
+                    <span className="block text-[12.5px] font-semibold">{name}</span>
+                    <span className="block truncate text-[11px] text-white/60">{line}</span>
+                  </span>
+                  <AgentPill agent={id} size="sm" pulse={false}>Ready</AgentPill>
+                </li>
+              ))}
+            </ul>
           </div>
           <ul className="max-w-sm space-y-3">
             {BENEFITS.map((line) => (

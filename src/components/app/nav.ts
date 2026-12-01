@@ -1,4 +1,4 @@
-import { Home, FolderOpen, MessagesSquare, FileCheck2, KanbanSquare, Building2, GraduationCap } from "lucide-react";
+import { Home, FolderOpen, MessagesSquare, FileCheck2, KanbanSquare, Building2 } from "lucide-react";
 
 export const APP_NAV = [
   { href: "/app", label: "Home", icon: Home, match: (p: string) => p === "/app" },
@@ -7,7 +7,6 @@ export const APP_NAV = [
   { href: "/app/work-test", label: "Work test", icon: FileCheck2, match: (p: string) => p.startsWith("/app/work-test") },
   { href: "/app/board", label: "Hiring Board", icon: KanbanSquare, match: (p: string) => p.startsWith("/app/board") || p.startsWith("/app/candidates") },
   { href: "/app/office", label: "AI Office", icon: Building2, match: (p: string) => p.startsWith("/app/office") },
-  { href: "/student/login", label: "Student portal", icon: GraduationCap, match: (p: string) => p.startsWith("/student") },
 ];
 
 export const TITLES: { test: (p: string) => boolean; title: string }[] = [

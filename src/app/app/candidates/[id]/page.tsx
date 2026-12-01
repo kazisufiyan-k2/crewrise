@@ -112,31 +112,20 @@ export default function CandidatePage() {
       </Link>
       <p className="mt-3 max-w-2xl text-[14px] text-subtle">Everything Proof found about this person, with a reason for every score.</p>
 
-      {/* banner */}
-      <div className="relative mt-4 overflow-hidden rounded-[28px] border border-line bg-white shadow-soft">
-        <div
-          className="relative h-36 sm:h-40"
-          style={{
-            background: blind
-              ? "linear-gradient(120deg,#EFE9DE,#F7F2E9)"
-              : "linear-gradient(120deg,#e6e8ff,#f1eefa 55%,#F8F8FA)",
-          }}
-        >
-          <div className="absolute inset-0 bg-dots opacity-50" />
-          <div className="absolute right-4 top-4 flex items-center gap-2 rounded-full bg-white/80 px-3 py-1.5 text-[12.5px] font-medium text-ink-2 backdrop-blur">
-            <EyeOff className="size-3.5" /> Blind view
-            <Switch checked={blind} onCheckedChange={setBlind} size="sm" />
-          </div>
-        </div>
-        <div className="relative z-10 flex flex-col gap-4 px-6 pb-5 sm:flex-row sm:items-end sm:justify-between">
-          <div className="-mt-12 flex items-end gap-4">
-            <PersonAvatar initials={c.initials} hue={c.hue} size={96} blind={blind} className="ring-4 shadow-float" />
-            <div className="pb-0.5">
-              <h1 className="text-[26px] font-semibold tracking-[-0.04em] text-ink">{displayName}</h1>
-              <p className="text-[13.5px] text-subtle">{blind ? "Name, photo and college hidden for fair review" : c.headline}</p>
+      <div className="mt-4 border-b border-line bg-white">
+        <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <PersonAvatar initials={c.initials} hue={c.hue} size={48} blind={blind} />
+            <div>
+              <h1 className="text-[20px] font-semibold tracking-[-0.03em] text-ink">{displayName}</h1>
+              <p className="text-[13px] text-subtle">{blind ? "Name hidden for fair review" : c.headline}</p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-2 text-[12.5px] text-subtle">
+              <EyeOff className="size-3.5" /> Blind
+              <Switch checked={blind} onCheckedChange={setBlind} size="sm" />
+            </span>
             <Pill tone="brand" dot>
               {STAGE_LABEL[cur]}
             </Pill>
@@ -166,16 +155,16 @@ export default function CandidatePage() {
       </div>
 
       {/* stats */}
-      <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
         {[
           { k: "Skills match", v: `${c.match}%`, s: "vs the skills checklist", col: scoreColor(c.match) },
           { k: "Blind fair score", v: `${c.blindScore}`, s: "out of 100, identity hidden", col: "#4338ca" },
           { k: "Work test", v: c.workTest?.status === "pending" || !c.workTest ? "Pending" : `${c.workTest.score}%`, s: c.workTest?.submitted ?? "Not sent", col: "#16151d" },
           { k: "Claims verified", v: `${verified}/${c.claims.length}`, s: "Checked with Olostep", col: "#16151d" },
         ].map((s, i) => (
-          <motion.div key={s.k} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="rounded-2xl border border-line bg-white p-4 shadow-soft">
+          <motion.div key={s.k} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="rounded-xl border border-line bg-white px-3 py-2.5">
             <p className="text-[12px] font-medium text-subtle">{s.k}</p>
-            <p className="mt-1 text-[26px] font-semibold tabular-nums tracking-[-0.04em]" style={{ color: s.col }}>
+            <p className="mt-0.5 text-[20px] font-semibold tabular-nums tracking-[-0.03em]" style={{ color: s.col }}>
               {s.v}
             </p>
             <p className="text-[11.5px] text-subtle">{s.s}</p>

@@ -26,6 +26,7 @@ export interface DemoStudent {
   cvName?: string;
   cvKind?: string;
   cvNote?: string;
+  hiredRole?: string;
   proof: { ok: boolean; note: string; skills: { name: string; evidence: string }[] } | null;
 }
 
@@ -147,7 +148,9 @@ export function asCandidate(stu: DemoStudent, openingId: string): Candidate {
     blindScore: 74,
     stage: "sourced",
     source: "RiseCrew",
-    badges: ["RiseCrew registered"],
+    badges: loadBag().apps.some((a) => a.studentId === stu.id && a.status !== "joined" && a.status !== "rejected")
+      ? ["RiseCrew registered", "In process"]
+      : ["RiseCrew registered"],
     skills: stu.skills,
     why: [{ kind: "info", text: "Registered on RiseCrew and open to work" }],
     claims: [],
@@ -221,6 +224,13 @@ export function setDemoDecision(appId: string, decision: "accept" | "decline") {
   app.decision = decision;
   app.status = decision === "accept" ? "joined" : "rejected";
   app.events.push({ status: app.status, label: decision === "accept" ? "Joined" : "Offer declined", at: new Date().toISOString() });
+  if (decision === "accept") {
+    const stu = bag.students.find((s) => s.id === app.studentId);
+    if (stu) {
+      stu.openToWork = false;
+      stu.hiredRole = app.role;
+    }
+  }
   save(bag);
   return app;
 }

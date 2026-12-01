@@ -54,7 +54,9 @@ export default function StudentHome() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-[26px] font-semibold tracking-[-0.04em] text-ink">Hello{profile?.name ? `, ${profile.name.split(" ")[0]}` : ""}</h1>
-          <p className="mt-1 text-[13.5px] text-subtle">Next: {next}</p>
+          <p className="mt-1 text-[13.5px] text-subtle">
+            {profile?.hiredRole && !profile.openToWork ? `You're hired at ${profile.hiredRole}.` : `Next: ${next}`}
+          </p>
         </div>
         {profile && <StrengthRing score={profile.strength.score} />}
       </div>
