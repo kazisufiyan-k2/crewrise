@@ -6,6 +6,7 @@ who are open to work are also upserted as candidates when Scout searches.
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import re
 import secrets
@@ -192,23 +193,76 @@ def _blank_profile(name: str) -> dict[str, Any]:
         "availability": "",
         "salary": "",
         "openToWork": False,
+        "headline": "",
+        "about": "",
+        "phone": "",
+        "education": {},
+        "experience": [],
+        "projects": [],
+        "certifications": [],
+        "languages": [],
         "cvText": "",
+        "cvName": "",
+        "cvKind": "",
+        "cvNote": "",
+        "cvChoice": "",
         "proof": None,
     }
 
 
-def get_profile(user_id: str) -> dict[str, Any]:
+def _raw_profile(user_id: str) -> dict[str, Any]:
     row = _sql().query_one("select data from student_profiles where user_id = ?", (user_id,))
-    data = _load(row["data"], _blank_profile("")) if row else _blank_profile("")
+    return _load(row["data"], _blank_profile("")) if row else _blank_profile("")
+
+
+def get_profile(user_id: str) -> dict[str, Any]:
+    data = _raw_profile(user_id)
+    data["hasCv"] = bool(data.get("cvFile") or data.get("cvText"))
+    data.pop("cvFile", None)
     data["strength"] = strength(data)
+    data["tips"] = rise_tips(data)
     return data
 
 
+def _lists(patch: dict[str, Any], key: str, fields: tuple[str, ...], limit: int) -> list[dict[str, str]] | None:
+    if key not in patch or not isinstance(patch[key], list):
+        return None
+    out = []
+    for item in patch[key][:limit]:
+        if not isinstance(item, dict):
+            continue
+        out.append({name: str(item.get(name) or "").strip()[:240] for name in fields})
+    return [row for row in out if any(row.values())]
+
+
+def normalize_phone(raw: str) -> str:
+    digits = re.sub(r"\D", "", raw or "")
+    if digits.startswith("91") and len(digits) == 12:
+        digits = digits[2:]
+    if len(digits) == 10 and digits[0] in "6789":
+        return "+91" + digits
+    raise ValueError("Use a 10-digit Indian mobile number.")
+
+
 def save_profile(user_id: str, patch: dict[str, Any]) -> dict[str, Any]:
-    current = get_profile(user_id)
-    for key in ("name", "github", "linkedin", "portfolio", "city", "availability", "salary"):
+    current = _raw_profile(user_id)
+    for key in ("name", "github", "linkedin", "portfolio", "city", "availability", "salary", "headline", "about"):
         if key in patch and patch[key] is not None:
-            current[key] = str(patch[key]).strip()
+            current[key] = str(patch[key]).strip()[:2000]
+    if "phone" in patch:
+        current["phone"] = normalize_phone(str(patch["phone"])) if str(patch.get("phone") or "").strip() else ""
+    if "languages" in patch and isinstance(patch["languages"], list):
+        current["languages"] = [str(s).strip() for s in patch["languages"] if str(s).strip()][:8]
+    if "education" in patch and isinstance(patch["education"], dict):
+        current["education"] = {k: str(patch["education"].get(k) or "").strip()[:120] for k in ("school", "degree", "branch", "year", "cgpa")}
+    for key, fields, limit in (
+        ("experience", ("company", "role", "dates", "description"), 8),
+        ("projects", ("title", "link", "tech", "description"), 8),
+        ("certifications", ("name", "issuer", "year"), 8),
+    ):
+        rows = _lists(patch, key, fields, limit)
+        if rows is not None:
+            current[key] = rows
     if "skills" in patch and isinstance(patch["skills"], list):
         current["skills"] = [str(s).strip() for s in patch["skills"] if str(s).strip()][:20]
     if "targets" in patch and isinstance(patch["targets"], list):
@@ -225,12 +279,50 @@ def save_profile(user_id: str, patch: dict[str, Any]) -> dict[str, Any]:
             if name.lower() not in have:
                 current["skills"].append(name)
                 have.add(name.lower())
-    current.pop("strength", None)
+    for extra in ("strength", "tips", "hasCv"):
+        current.pop(extra, None)
     _sql().execute(
         "insert into student_profiles (user_id, data) values (?, ?) on conflict(user_id) do update set data = excluded.data",
         (user_id, _dump(current)),
     )
+    if "phone" in patch:
+        _push_phone(user_id, current.get("phone") or "")
     return get_profile(user_id)
+
+
+def _push_phone(user_id: str, phone: str) -> None:
+    from app.db.store import get_store
+
+    rows = _sql().query("select candidate_id from applications where user_id = ?", (user_id,))
+    store = get_store()
+    for row in rows:
+        cand = store.get_candidate(row["candidate_id"])
+        if not cand:
+            continue
+        cand.whatsapp = phone or None
+        store.upsert_candidate(cand)
+
+
+def rise_tips(data: dict[str, Any]) -> list[str]:
+    tips: list[str] = []
+    edu = data.get("education") or {}
+    if not edu.get("school"):
+        tips.append("Add your college, degree and branch.")
+    if not data.get("headline"):
+        tips.append("Add a one-line headline for the roles you want.")
+    if not data.get("phone"):
+        tips.append("Add a WhatsApp number. Hiring teams see it only after you are shortlisted.")
+    if not (data.get("experience") or data.get("projects")):
+        tips.append("Add an internship or a project you actually did.")
+    known = " ".join(data.get("skills") or []).lower()
+    for target in data.get("targets") or []:
+        for word in ("docker", "sql", "pytorch", "react", "typescript"):
+            if word in target.lower() and word not in known:
+                tips.append(f"Your target role mentions {word}. Add it only if you have used it.")
+    nxt = strength(data)["next"]
+    if nxt not in tips:
+        tips.append(nxt)
+    return tips[:4]
 
 
 def strength(data: dict[str, Any]) -> dict[str, Any]:
@@ -431,6 +523,7 @@ def _ensure_candidate(user_id: str, job_id: str, role: str) -> str:
         why=[Reason(kind="info", text="Registered on RiseCrew and open to work")],
         github=data.get("github") or None,
         linkedin=data.get("linkedin") or None,
+        whatsapp=data.get("phone") or None,
         cv=data.get("portfolio") or None,
         hue=abs(hash(name)) % 320,
         job_id=job_id,
@@ -613,16 +706,155 @@ def _notify(user_id: str, text: str, href: str) -> None:
     )
 
 
+def _shortlisted(user_id: str) -> bool:
+    return bool(_sql().query_one("select id from applications where user_id = ?", (user_id,)))
+
+
+def store_cv(user_id: str, *, name: str, kind: str, text: str, file_b64: str) -> dict[str, Any]:
+    if len(file_b64) > 1_600_000:
+        raise ValueError("That file is too large.")
+    kind = kind if kind in {"docx", "pdf", "generated"} else "docx"
+    current = _raw_profile(user_id)
+    current["cvName"] = (name or "cv").strip()[:120]
+    current["cvKind"] = kind
+    current["cvText"] = (text or current.get("cvText") or "")[:20000]
+    current["cvFile"] = file_b64
+    current["cvChoice"] = "original"
+    if kind == "pdf":
+        current["cvNote"] = "A PDF cannot be edited in place. Rise will keep your wording and build an editable copy."
+    else:
+        current["cvNote"] = "Original file saved. Styles stay when Rise edits the text."
+    _sql().execute(
+        "insert into student_profiles (user_id, data) values (?, ?) on conflict(user_id) do update set data = excluded.data",
+        (user_id, _dump(current)),
+    )
+    return get_profile(user_id)
+
+
+def _offline_cv(text: str, skills: list[str]) -> str:
+    base = (text or "").strip()
+    extra = [s for s in skills if s and s.lower() not in base.lower()]
+    if not extra:
+        return base
+    if "skill" in base.lower():
+        return base + ", " + ", ".join(extra)
+    return (base + "\nSkills: " + ", ".join(skills)).strip()
+
+
+def _patch_docx(raw: bytes, skills: list[str]) -> tuple[bytes, str]:
+    import io
+    import zipfile
+    from xml.etree import ElementTree as ET
+
+    word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    ET.register_namespace("w", word)
+    try:
+        src = zipfile.ZipFile(io.BytesIO(raw))
+        xml = src.read("word/document.xml")
+    except (zipfile.BadZipFile, KeyError):
+        return raw, "This Word file could not be opened. The original was left as-is."
+    root = ET.fromstring(xml)
+    added = False
+    for node in root.iter(f"{{{word}}}t"):
+        text = node.text or ""
+        missing = [s for s in skills if s.lower() not in text.lower()]
+        if text.strip() and missing and ("," in text or any(s.lower() in text.lower() for s in skills)):
+            node.text = text.rstrip() + ", " + ", ".join(missing)
+            added = True
+            break
+    if not added:
+        return raw, "Could not find a line to edit. Your original Word file is unchanged."
+    new_xml = ET.tostring(root, xml_declaration=True, encoding="UTF-8")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as dst:
+        for item in src.infolist():
+            data = new_xml if item.filename == "word/document.xml" else src.read(item.filename)
+            dst.writestr(item, data)
+    return buf.getvalue(), "Rise added your skills inside the existing Word file. Fonts and sections were left as they were."
+
+
+def polish_cv(user_id: str, skill: str = "") -> dict[str, Any]:
+    from app.llm.client import rewrite_resume
+
+    current = _raw_profile(user_id)
+    skills = [str(s).strip() for s in (current.get("skills") or []) if str(s).strip()]
+    if skill and skill not in skills:
+        skills.append(skill.strip())
+        current["skills"] = skills
+    text = current.get("cvText") or ""
+    if not text:
+        text = _profile_text(current)
+        current["cvKind"] = current.get("cvKind") or "generated"
+        current["cvName"] = current.get("cvName") or "RiseCrew-cv.txt"
+    offline = _offline_cv(text, skills)
+    result, _source = rewrite_resume(text, [{"name": s} for s in skills], offline)
+    updated = str(result.get("after_text") or offline)
+    # Keep employers the student already wrote. If the model adds a new line that is not a skill, use the offline text.
+    if any(line.strip() and line.strip() not in text and not line.lower().startswith("skill") for line in updated.splitlines()):
+        fresh = [ln for ln in updated.splitlines() if ln.strip() and ln.strip() not in text and not ln.lower().startswith("skill")]
+        known = text + " " + " ".join(skills) + " " + json.dumps(current.get("experience") or [])
+        if any(ln for ln in fresh if not any(part.lower() in known.lower() for part in ln.split() if len(part) > 3)):
+            updated = offline
+    current["cvText"] = updated[:20000]
+    note = "Rise polished wording you already had and added only skills you listed."
+    if current.get("cvKind") == "docx" and current.get("cvFile"):
+        patched, note = _patch_docx(base64.b64decode(current["cvFile"]), skills)
+        current["cvFile"] = base64.b64encode(patched).decode()
+    elif current.get("cvKind") == "pdf":
+        note = "A PDF cannot be edited in place. Rise kept your wording and the skills you added in the text preview."
+    current["cvNote"] = note
+    current["cvChoice"] = "updated"
+    _sql().execute(
+        "insert into student_profiles (user_id, data) values (?, ?) on conflict(user_id) do update set data = excluded.data",
+        (user_id, _dump(current)),
+    )
+    return get_profile(user_id)
+
+
+def _profile_text(data: dict[str, Any]) -> str:
+    edu = data.get("education") or {}
+    lines = [data.get("name") or "", data.get("headline") or "", data.get("about") or ""]
+    if edu.get("school"):
+        lines.append(" ".join(str(edu.get(k) or "") for k in ("degree", "branch", "school", "year")))
+    for item in data.get("experience") or []:
+        lines.append(" ".join(str(item.get(k) or "") for k in ("role", "company", "dates", "description")))
+    for item in data.get("projects") or []:
+        lines.append(" ".join(str(item.get(k) or "") for k in ("title", "tech", "description")))
+    if data.get("skills"):
+        lines.append("Skills: " + ", ".join(data["skills"]))
+    return "\n".join(line for line in lines if line.strip())
+
+
+def cv_file(user_id: str, *, for_hr: bool = False) -> dict[str, Any] | None:
+    data = _raw_profile(user_id)
+    if for_hr:
+        if not data.get("openToWork") or not _shortlisted(user_id):
+            return None
+    if not data.get("cvFile") and not data.get("cvText"):
+        return None
+    return {
+        "name": data.get("cvName") or "cv",
+        "kind": data.get("cvKind") or "text",
+        "note": data.get("cvNote") or "",
+        "text": data.get("cvText") or "",
+        "choice": data.get("cvChoice") or "",
+        "fileBase64": data.get("cvFile") or "",
+    }
+
+
 def shared_for_hr(user_id: str) -> dict[str, Any] | None:
-    data = get_profile(user_id)
+    data = _raw_profile(user_id)
     if not data.get("openToWork"):
         return None
     scores = _sql().query(
         "select role, score, review from applications where user_id = ? and score is not null",
         (user_id,),
     )
+    listed = _shortlisted(user_id)
     return {
         "name": data.get("name"),
+        "headline": data.get("headline") or "",
+        "about": data.get("about") or "",
         "skills": data.get("skills") or [],
         "verified": (data.get("proof") or {}).get("skills") or [],
         "github": data.get("github") or "",
@@ -632,6 +864,13 @@ def shared_for_hr(user_id: str) -> dict[str, Any] | None:
         "city": data.get("city") or "",
         "availability": data.get("availability") or "",
         "salary": data.get("salary") or "",
+        "education": data.get("education") or {},
+        "experience": data.get("experience") or [],
+        "projects": data.get("projects") or [],
+        "languages": data.get("languages") or [],
+        "cvName": data.get("cvName") or "",
+        "cvText": data.get("cvText") or "",
+        "whatsapp": (data.get("phone") or "") if listed else "",
         "tests": [{"role": r["role"], "score": r["score"], "review": r["review"] or ""} for r in scores],
     }
 

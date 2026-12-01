@@ -25,6 +25,25 @@ class ProfileIn(BaseModel):
     salary: str | None = None
     openToWork: bool | None = None
     cvText: str | None = None
+    headline: str | None = None
+    about: str | None = None
+    phone: str | None = None
+    education: dict | None = None
+    experience: list | None = None
+    projects: list | None = None
+    certifications: list | None = None
+    languages: list[str] | None = None
+
+
+class CvIn(BaseModel):
+    name: str = "cv.docx"
+    kind: str = "docx"
+    text: str = ""
+    fileBase64: str = ""
+
+
+class PolishIn(BaseModel):
+    skill: str = ""
 
 
 class ApplyIn(BaseModel):
@@ -77,7 +96,42 @@ def profile(authorization: str | None = Header(default=None)):
 @router.put("/student-portal/profile")
 def save_profile(body: ProfileIn, authorization: str | None = Header(default=None)):
     user = _student(authorization)
-    return portal.save_profile(user["id"], body.model_dump(exclude_unset=True))
+    try:
+        return portal.save_profile(user["id"], body.model_dump(exclude_unset=True))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.post("/student-portal/cv")
+def save_cv(body: CvIn, authorization: str | None = Header(default=None)):
+    user = _student(authorization)
+    try:
+        return portal.store_cv(user["id"], name=body.name, kind=body.kind, text=body.text, file_b64=body.fileBase64)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.post("/student-portal/cv/polish")
+def polish_cv(body: PolishIn, authorization: str | None = Header(default=None)):
+    user = _student(authorization)
+    return portal.polish_cv(user["id"], body.skill)
+
+
+@router.get("/student-portal/cv")
+def read_cv(authorization: str | None = Header(default=None)):
+    user = _student(authorization)
+    return portal.cv_file(user["id"]) or {}
+
+
+@router.get("/student-portal/shared/{user_id}/cv")
+def hr_cv(user_id: str, authorization: str | None = Header(default=None)):
+    viewer = portal.user_from_header(authorization)
+    if viewer and viewer["role"] == "student":
+        raise HTTPException(403, "Students cannot open another student's profile.")
+    data = portal.cv_file(user_id, for_hr=True)
+    if not data:
+        raise HTTPException(404, "No CV is shared yet.")
+    return data
 
 
 @router.post("/student-portal/proof")

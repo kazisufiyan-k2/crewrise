@@ -71,7 +71,16 @@ export default function StudentHome() {
           </Card>
         ))}
       </div>
-      {profile && <AgentNote agent="rise" title="Rise agent tip" text={next} />}
+      {profile && (
+        <div className="rounded-3xl border border-line bg-white p-4 shadow-soft transition hover:-translate-y-px hover:shadow-float">
+          <AgentNote agent="rise" title="Rise" text={(profile.tips && profile.tips[0]) || next} />
+          {profile.tips && profile.tips.length > 1 && (
+            <ul className="mt-2 space-y-1 pl-10 text-[12.5px] text-ink-2">
+              {profile.tips.slice(1).map((tip) => <li key={tip}>{tip}</li>)}
+            </ul>
+          )}
+        </div>
+      )}
       {error && <p className="text-[13px] text-bad">{error}</p>}
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
@@ -80,7 +89,7 @@ export default function StudentHome() {
       <ul className="grid gap-3 md:grid-cols-2">
         {shown.map((role) => (
           <li key={role.jobId}>
-            <Card className="flex h-full flex-col p-4">
+            <Card className="flex h-full flex-col p-4 transition hover:-translate-y-px hover:border-ink/15 hover:shadow-float">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-[12px] text-subtle">{company}</p>

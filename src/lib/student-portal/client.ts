@@ -64,6 +64,11 @@ export function signedIn() {
   return isLiveApi() ? Boolean(token()) : Boolean(currentStudent());
 }
 
+export interface Edu { school: string; degree: string; branch: string; year: string; cgpa: string }
+export interface Gig { company: string; role: string; dates: string; description: string }
+export interface Project { title: string; link: string; tech: string; description: string }
+export interface Cert { name: string; issuer: string; year: string }
+
 export interface Profile {
   name: string;
   skills: string[];
@@ -75,7 +80,20 @@ export interface Profile {
   availability: string;
   salary: string;
   openToWork: boolean;
+  headline?: string;
+  about?: string;
+  phone?: string;
+  education?: Edu;
+  experience?: Gig[];
+  projects?: Project[];
+  certifications?: Cert[];
+  languages?: string[];
   cvText: string;
+  cvName?: string;
+  cvKind?: string;
+  cvNote?: string;
+  hasCv?: boolean;
+  tips?: string[];
   proof: { ok: boolean; note: string; skills: { name: string; evidence: string }[] } | null;
   strength: { score: number; next: string };
 }
@@ -113,7 +131,43 @@ function toProfile(stu: DemoStudent): Profile {
   const labels = ["Add your name", "Upload a CV so skills can be read", "Add skills", "Add a public GitHub link", "Add a LinkedIn link", "Add your city", "Add a target role", "Add availability or notice period", "Turn on open to work"];
   const done = checks.filter(Boolean).length;
   const next = labels[checks.findIndex((ok) => !ok)] || "Profile is ready for matching";
-  return { ...stu, strength: { score: Math.round((100 * done) / checks.length), next }, proof: stu.proof };
+  const tips = [
+    stu.education?.school ? "" : "Add your college, degree and branch.",
+    stu.headline ? "" : "Add a one-line headline for the roles you want.",
+    stu.phone ? "" : "Add a WhatsApp number. Hiring teams see it only after you are shortlisted.",
+    next,
+  ].filter(Boolean);
+  return { ...stu, strength: { score: Math.round((100 * done) / checks.length), next }, proof: stu.proof, tips };
+}
+
+export async function uploadCv(input: { name: string; kind: string; text: string; fileBase64: string }) {
+  if (!isLiveApi()) {
+    saveDemoProfile({ cvText: input.text, cvName: input.name, cvKind: input.kind, cvNote: input.kind === "pdf" ? "A PDF cannot be edited in place. Rise keeps your wording in the preview." : "Original file saved." });
+    if (typeof window !== "undefined") localStorage.setItem("risecrew-cv-file", input.fileBase64);
+    return getProfile();
+  }
+  return call<Profile>("/student-portal/cv", { method: "POST", body: JSON.stringify(input) });
+}
+
+export async function polishCv(skill = "") {
+  if (!isLiveApi()) {
+    const stu = currentStudent();
+    if (!stu) throw new Error("Login required.");
+    const skills = skill && !stu.skills.includes(skill) ? [...stu.skills, skill] : stu.skills;
+    const extra = skills.filter((s) => !stu.cvText.toLowerCase().includes(s.toLowerCase()));
+    const cvText = extra.length ? `${stu.cvText}\nSkills: ${skills.join(", ")}` : stu.cvText;
+    saveDemoProfile({ skills, cvText, cvNote: "Demo mode updates the text. With the API, Rise edits a Word file in place and keeps its styles." });
+    return getProfile();
+  }
+  return call<Profile>("/student-portal/cv/polish", { method: "POST", body: JSON.stringify({ skill }) });
+}
+
+export async function downloadCv(): Promise<{ name: string; kind: string; note: string; text: string; fileBase64: string }> {
+  if (!isLiveApi()) {
+    const stu = currentStudent();
+    return { name: stu?.cvName || "cv", kind: stu?.cvKind || "text", note: stu?.cvNote || "", text: stu?.cvText || "", fileBase64: localStorage.getItem("risecrew-cv-file") || "" };
+  }
+  return call("/student-portal/cv");
 }
 
 async function proofInBrowser(url: string) {

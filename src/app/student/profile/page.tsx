@@ -7,7 +7,7 @@ import { btn } from "@/components/app/btn";
 import { Card } from "@/components/app/page-header";
 import { Pill } from "@/components/common/status";
 import { AgentNote, Field, fieldClass } from "@/components/student/ui";
-import { getProfile, runProof, saveProfile, signedIn, type Profile } from "@/lib/student-portal/client";
+import { downloadCv, getProfile, polishCv, runProof, saveProfile, signedIn, uploadCv, type Profile } from "@/lib/student-portal/client";
 import { readResumeFile } from "@/lib/student/parse-file";
 
 export default function ProfilePage() {
@@ -55,7 +55,8 @@ export default function ProfilePage() {
       <Card className="p-4 lg:sticky lg:top-4">
         <span className="grid size-12 place-items-center rounded-full bg-ink text-[14px] font-semibold text-white">{initials}</span>
         <p className="mt-3 text-[16px] font-semibold text-ink">{profile.name || "Your name"}</p>
-        <p className="text-[13px] text-subtle">{profile.targets[0] || "Add a target role"}</p>
+        <p className="text-[13px] text-ink-2">{profile.headline || profile.targets[0] || "Add a headline"}</p>
+        <p className="text-[13px] text-subtle">{profile.education?.school || "Add your college"}</p>
         <p className="text-[13px] text-subtle">{profile.city || "Add a city"}</p>
         <div className="mt-3">{profile.openToWork ? <Pill tone="green">Open to work</Pill> : <Pill>Not open</Pill>}</div>
         <ul className="mt-3 space-y-1 text-[12.5px]">
@@ -65,7 +66,12 @@ export default function ProfilePage() {
         </ul>
         <div className="mt-4 space-y-2">
           <AgentNote agent="proof" title="Proof agent verified" text={profile.proof?.note || "Check GitHub to verify public work."} />
-          <AgentNote agent="rise" title="Rise agent tip" text={profile.strength.next} />
+          <div className="rounded-2xl border border-line p-2">
+            <AgentNote agent="rise" title="Rise" text={(profile.tips && profile.tips[0]) || profile.strength.next} />
+            <ul className="mt-1 space-y-1 pl-9 text-[12px] text-ink-2">
+              {(profile.tips || []).slice(1).map((tip) => <li key={tip}>{tip}</li>)}
+            </ul>
+          </div>
         </div>
       </Card>
       <div className="space-y-3">
@@ -74,12 +80,77 @@ export default function ProfilePage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Name"><input className={fieldClass} value={profile.name} onChange={(e) => set({ name: e.target.value })} /></Field>
             <Field label="City"><input className={fieldClass} value={profile.city} onChange={(e) => set({ city: e.target.value })} /></Field>
-            <Field label="Target roles"><input className={fieldClass} value={profile.targets.join(", ")} onChange={(e) => set({ targets: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })} /></Field>
+            <Field label="Headline"><input className={fieldClass} value={profile.headline || ""} onChange={(e) => set({ headline: e.target.value })} /></Field>
+          <Field label="About"><input className={fieldClass} value={profile.about || ""} onChange={(e) => set({ about: e.target.value })} /></Field>
+          <Field label="Target roles"><input className={fieldClass} value={profile.targets.join(", ")} onChange={(e) => set({ targets: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })} /></Field>
+          <Field label="WhatsApp"><input className={fieldClass} value={profile.phone || ""} placeholder="+91" onChange={(e) => set({ phone: e.target.value })} /></Field>
           </div>
           <label className="flex items-center gap-2 text-[13px] font-medium text-ink">
             <input type="checkbox" checked={profile.openToWork} onChange={(e) => set({ openToWork: e.target.checked })} />
             Open to work
           </label>
+        </Card>
+        <Card className="space-y-3 p-4">
+          <h2 className="text-[14px] font-semibold">Education</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="College"><input className={fieldClass} value={profile.education?.school || ""} onChange={(e) => set({ education: { school: e.target.value, degree: profile.education?.degree || "", branch: profile.education?.branch || "", year: profile.education?.year || "", cgpa: profile.education?.cgpa || "" } })} /></Field>
+            <Field label="Degree"><input className={fieldClass} value={profile.education?.degree || ""} onChange={(e) => set({ education: { ...(profile.education || { school: "", branch: "", year: "", cgpa: "" }), degree: e.target.value } })} /></Field>
+            <Field label="Branch"><input className={fieldClass} value={profile.education?.branch || ""} onChange={(e) => set({ education: { ...(profile.education || { school: "", degree: "", year: "", cgpa: "" }), branch: e.target.value } })} /></Field>
+            <Field label="Graduation year"><input className={fieldClass} value={profile.education?.year || ""} onChange={(e) => set({ education: { ...(profile.education || { school: "", degree: "", branch: "", cgpa: "" }), year: e.target.value } })} /></Field>
+            <Field label="CGPA (optional)"><input className={fieldClass} value={profile.education?.cgpa || ""} onChange={(e) => set({ education: { ...(profile.education || { school: "", degree: "", branch: "", year: "" }), cgpa: e.target.value } })} /></Field>
+          </div>
+        </Card>
+        <Card className="space-y-3 p-4">
+          <h2 className="text-[14px] font-semibold">Experience</h2>
+          {(profile.experience || []).map((row, i) => (
+            <div key={i} className="grid gap-2 sm:grid-cols-2">
+              {(["company", "role", "dates", "description"] as const).map((key) => (
+                <Field key={key} label={key}>
+                  <input className={fieldClass} value={row[key]} onChange={(e) => {
+                    const experience = [...(profile.experience || [])];
+                    experience[i] = { ...row, [key]: e.target.value };
+                    set({ experience });
+                  }} />
+                </Field>
+              ))}
+            </div>
+          ))}
+          <button type="button" className={btn.ghost} onClick={() => set({ experience: [...(profile.experience || []), { company: "", role: "", dates: "", description: "" }] })}>Add internship</button>
+        </Card>
+        <Card className="space-y-3 p-4">
+          <h2 className="text-[14px] font-semibold">Projects</h2>
+          {(profile.projects || []).map((row, i) => (
+            <div key={i} className="grid gap-2 sm:grid-cols-2">
+              {(["title", "link", "tech", "description"] as const).map((key) => (
+                <Field key={key} label={key}>
+                  <input className={fieldClass} value={row[key]} onChange={(e) => {
+                    const projects = [...(profile.projects || [])];
+                    projects[i] = { ...row, [key]: e.target.value };
+                    set({ projects });
+                  }} />
+                </Field>
+              ))}
+            </div>
+          ))}
+          <button type="button" className={btn.ghost} onClick={() => set({ projects: [...(profile.projects || []), { title: "", link: "", tech: "", description: "" }] })}>Add project</button>
+        </Card>
+        <Card className="space-y-3 p-4">
+          <h2 className="text-[14px] font-semibold">Certifications and languages</h2>
+          <Field label="Languages"><input className={fieldClass} value={(profile.languages || []).join(", ")} onChange={(e) => set({ languages: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })} /></Field>
+          {(profile.certifications || []).map((row, i) => (
+            <div key={i} className="grid gap-2 sm:grid-cols-3">
+              {(["name", "issuer", "year"] as const).map((key) => (
+                <Field key={key} label={key}>
+                  <input className={fieldClass} value={row[key]} onChange={(e) => {
+                    const certifications = [...(profile.certifications || [])];
+                    certifications[i] = { ...row, [key]: e.target.value };
+                    set({ certifications });
+                  }} />
+                </Field>
+              ))}
+            </div>
+          ))}
+          <button type="button" className={btn.ghost} onClick={() => set({ certifications: [...(profile.certifications || []), { name: "", issuer: "", year: "" }] })}>Add certification</button>
         </Card>
         <Card className="space-y-3 p-4">
           <h2 className="text-[14px] font-semibold">Skills</h2>
@@ -134,13 +205,44 @@ export default function ProfilePage() {
                 setCvName(file.name);
                 try {
                   const cvText = await readResumeFile(file, { minChars: 8 });
-                  await save({ cvText });
+                  const data = await file.arrayBuffer();
+                  const bytes = new Uint8Array(data);
+                  let bin = "";
+                  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+                  const fileBase64 = btoa(bin);
+                  const kind = file.name.toLowerCase().endsWith(".pdf") ? "pdf" : "docx";
+                  setProfile(await uploadCv({ name: file.name, kind, text: cvText, fileBase64 }));
                 } catch (err) {
                   setError(err instanceof Error ? err.message : "Could not read that file.");
                 }
               }}
             />
           </label>
+          {profile.cvNote && <p className="text-[12.5px] text-subtle">{profile.cvNote}</p>}
+          {profile.cvText && (
+            <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-2xl bg-cream/70 p-3 font-sans text-[12.5px] text-ink-2">{profile.cvText}</pre>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={btn.secondary} onClick={async () => setProfile(await polishCv())}>Update CV with Rise</button>
+            <button
+              type="button"
+              className={btn.ghost}
+              onClick={async () => {
+                const file = await downloadCv();
+                if (!file.fileBase64) return;
+                const bytes = Uint8Array.from(atob(file.fileBase64), (c) => c.charCodeAt(0));
+                const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = file.name || "cv.docx";
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+            >
+              Download
+            </button>
+          </div>
         </Card>
         {profile.proof && (
           <Card className="space-y-2 p-4">

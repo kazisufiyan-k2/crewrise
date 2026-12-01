@@ -5,12 +5,19 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, Check, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
+import { AgentAvatar } from "@/components/crew/agent-avatar";
 import { btn } from "@/components/app/btn";
 import { isLiveApi } from "@/lib/api";
 import { login, signup } from "@/lib/student-portal/client";
 import { fieldClass } from "@/components/student/ui";
 
 const BENEFITS = ["A profile Proof can check", "One work-test score you can reuse", "Every application shows its next step"];
+const CREW = [
+  ["proof", "Proof", "Verifies your GitHub"],
+  ["rise", "Rise", "CV and career tips"],
+  ["scout", "Scout", "Brings roles to you"],
+  ["captain", "Captain", "Tracks your applications"],
+] as const;
 
 export default function StudentLogin() {
   const router = useRouter();
@@ -45,8 +52,8 @@ export default function StudentLogin() {
           <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.045em] text-ink">{mode === "signup" ? "Create your profile" : "Welcome back"}</h1>
           <p className="mt-2 text-[14.5px] text-subtle">Students only. Hiring tools stay on the other side.</p>
           <div className="mt-5 grid grid-cols-2 gap-2">
-            <Link href="/app" className="rounded-2xl border border-line bg-white px-3 py-3 text-center text-[13px] font-medium text-ink transition hover:border-ink/20">I&apos;m hiring</Link>
-            <span className="rounded-2xl bg-ink px-3 py-3 text-center text-[13px] font-medium text-white">I&apos;m looking for a job</span>
+            <Link href="/app" className="rounded-2xl border border-line bg-white px-3 py-3 text-center text-[13px] font-medium text-ink transition hover:-translate-y-px hover:border-ink/30 hover:shadow-soft">I&apos;m hiring</Link>
+            <span className="rounded-2xl bg-ink px-3 py-3 text-center text-[13px] font-medium text-white shadow-soft">I&apos;m looking for a job</span>
           </div>
           <form
             className="mt-6 space-y-3 rounded-3xl border border-line bg-white p-5 shadow-soft"
@@ -93,6 +100,17 @@ export default function StudentLogin() {
         <div className="absolute -right-32 -top-32 size-[520px] rounded-full bg-[radial-gradient(closest-side,rgba(143,132,255,0.4),transparent)]" />
         <div className="relative flex h-full flex-col justify-between p-12 text-white">
           <p className="max-w-md text-[34px] font-semibold leading-[1.08] tracking-[-0.045em]">Get hired on proof, not just your CV.</p>
+          <div className="grid max-w-lg grid-cols-2 gap-2">
+            {CREW.map(([id, name, line]) => (
+              <div key={id} className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/5 px-3 py-2.5 transition hover:bg-white/10">
+                <AgentAvatar agent={id} size="sm" />
+                <span>
+                  <span className="block text-[13px] font-semibold">{name}</span>
+                  <span className="block text-[12px] text-white/65">{line}</span>
+                </span>
+              </div>
+            ))}
+          </div>
           <ul className="max-w-sm space-y-3">
             {BENEFITS.map((line) => (
               <li key={line} className="flex items-center gap-2.5 text-[14.5px] text-white/80">

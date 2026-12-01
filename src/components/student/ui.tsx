@@ -12,7 +12,7 @@ export function Field({ label, children }: { label: string; children: React.Reac
 }
 
 export const fieldClass =
-  "h-9 w-full rounded-xl border border-line bg-white px-3 text-[13.5px] text-ink outline-none transition placeholder:text-subtle/70 focus:border-brand focus:ring-4 focus:ring-brand/10";
+  "h-9 w-full rounded-xl border border-line bg-white px-3 text-[13.5px] text-ink outline-none transition placeholder:text-subtle/70 hover:border-ink/25 focus:border-brand focus:ring-4 focus:ring-brand/10";
 
 export function StrengthRing({ score }: { score: number }) {
   const r = 18;

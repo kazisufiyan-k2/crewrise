@@ -20,6 +20,7 @@ import { getCandidate } from "@/lib/api";
 import { STAGE_TITLE, openingOf } from "@/lib/hire/store";
 import { assignmentFor } from "@/lib/hire/closing";
 import { ContactBox, PortfolioIcons } from "@/components/hire/links";
+import { StudentDossier } from "@/components/hire/registered";
 import { columnOf } from "@/lib/hire/stages";
 import { useHire } from "@/hooks/use-hire";
 import { ActorAvatar, actorName } from "@/components/hire/actor";
@@ -139,7 +140,7 @@ export default function CandidatePage() {
             <Pill tone="brand" dot>
               {STAGE_LABEL[cur]}
             </Pill>
-            {c.source === "Crustdata" ? <CrustdataBadge /> : <Pill>Resume upload</Pill>}
+            {c.source === "Crustdata" ? <CrustdataBadge /> : <Pill>{c.source === "RiseCrew" ? "RiseCrew" : "Resume upload"}</Pill>}
             <WhyButton reasons={c.why} agent="scout" title={`Why ${c.match}% match?`} className="h-9 px-3" />
             <PortfolioIcons c={c} />
             <Link href="/app/board" className={btn.primary}>
@@ -299,6 +300,7 @@ export default function CandidatePage() {
           </Card>
 
           <ContactBox c={c} message={`Hi ${c.name.split(" ")[0]}, sharing a note from hiring.`} />
+          <div className="mt-4"><StudentDossier candidateId={c.id} /></div>
           {review && (
             <Card className="p-5">
               <p className="text-[14px] font-semibold text-ink">AI review · {review.score}%</p>

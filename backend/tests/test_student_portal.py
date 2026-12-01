@@ -75,3 +75,67 @@ def test_proof_does_not_invent_and_apply_shortlists(client, monkeypatch):
     mine = next(c for c in board if c["id"] == applied.json()["candidateId"])
     assert "RiseCrew registered" in mine["badges"]
     assert mine["source"] == "RiseCrew"
+
+
+def _docx(text: str) -> bytes:
+    import io
+    import zipfile
+
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        "<w:body><w:p><w:r><w:rPr><w:b/></w:rPr>"
+        f"<w:t>{text}</w:t></w:r></w:p></w:body></w:document>"
+    )
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("[Content_Types].xml", "<Types></Types>")
+        zf.writestr("word/document.xml", xml)
+    return buf.getvalue()
+
+
+def test_profile_fields_phone_and_cv_layout(client):
+    import base64
+
+    token = _auth(client, email="cv.student@example.com", name="CV Student")
+    headers = {"Authorization": f"Bearer {token}"}
+    bad = client.put("/student-portal/profile", json={"phone": "123"}, headers=headers)
+    assert bad.status_code == 400
+    saved = client.put(
+        "/student-portal/profile",
+        json={
+            "phone": "9876543210",
+            "headline": "AI engineer who ships small models",
+            "openToWork": True,
+            "education": {"school": "NIT Surat", "degree": "BTech", "branch": "CSE", "year": "2026", "cgpa": "8.4"},
+            "skills": ["Python"],
+            "targets": ["AI engineer"],
+        },
+        headers=headers,
+    )
+    assert saved.status_code == 200, saved.text
+    body = saved.json()
+    assert body["phone"] == "+919876543210"
+    assert body["education"]["school"] == "NIT Surat"
+    assert any("college" in tip.lower() or "headline" in tip.lower() or "internship" in tip.lower() or "CV" in tip or "skill" in tip.lower() for tip in body["tips"])
+    hidden = client.get(f"/student-portal/shared/{client.get('/auth/me', headers=headers).json()['id']}").json()
+    assert hidden["whatsapp"] == ""
+    raw = _docx("Python, Git")
+    stored = client.post(
+        "/student-portal/cv",
+        json={"name": "me.docx", "kind": "docx", "text": "Python, Git", "fileBase64": base64.b64encode(raw).decode()},
+        headers=headers,
+    )
+    assert stored.status_code == 200, stored.text
+    polished = client.post("/student-portal/cv/polish", json={"skill": "Docker"}, headers=headers)
+    assert polished.status_code == 200, polished.text
+    assert "Docker" in polished.json()["cvText"]
+    downloaded = client.get("/student-portal/cv", headers=headers).json()
+    xml = base64.b64decode(downloaded["fileBase64"])
+    assert b"Docker" in xml
+    assert b"w:b" in xml
+    me = client.get("/auth/me", headers=headers).json()["id"]
+    client.post("/student-portal/apply", json={"jobId": client.get("/openings").json()[0]["id"]}, headers=headers)
+    shown = client.get(f"/student-portal/shared/{me}").json()
+    assert shown["whatsapp"] == "+919876543210"
+    assert shown["education"]["school"] == "NIT Surat"

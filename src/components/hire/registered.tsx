@@ -1,4 +1,8 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { Pill } from "@/components/common/status";
+import { waLink } from "@/lib/hire/portfolio";
 import type { Candidate } from "@/lib/types";
 
 export function isRegistered(c: { source?: string; badges?: string[] }) {
@@ -15,6 +19,30 @@ export function RegisteredMini({ c }: { c: Candidate }) {
         <p className="truncate text-[11.5px] text-ink-2">Skills: {c.skills.slice(0, 3).join(", ")}</p>
       )}
       {c.workTest?.score != null && <p className="text-[11.5px] text-ink-2">Test score {c.workTest.score}</p>}
+      {c.whatsapp && <a className="text-[11.5px] text-ink underline" href={waLink(c.whatsapp, `Hi ${c.name.split(" ")[0]}`)}>WhatsApp</a>}
+    </div>
+  );
+}
+
+export function StudentDossier({ candidateId }: { candidateId: string }) {
+  const userId = candidateId.match(/^reg-([0-9a-f]{12})-/)?.[1];
+  const [data, setData] = useState<{ headline?: string; education?: { school?: string }; skills?: string[]; whatsapp?: string; cvText?: string; tests?: { score: number }[] } | null>(null);
+  useEffect(() => {
+    if (!userId) return;
+    const base = process.env.NEXT_PUBLIC_API_URL;
+    if (!base) return;
+    fetch(`${base}/student-portal/shared/${userId}`).then((r) => (r.ok ? r.json() : null)).then(setData).catch(() => {});
+  }, [userId]);
+  if (!data) return null;
+  return (
+    <div className="rounded-2xl border border-line bg-white p-4 text-[13px] shadow-soft">
+      <Pill tone="brand">RiseCrew registered</Pill>
+      {data.headline && <p className="mt-2 font-medium">{data.headline}</p>}
+      {data.education?.school && <p className="text-subtle">{data.education.school}</p>}
+      {data.skills && data.skills.length > 0 && <p className="mt-1">Skills: {data.skills.slice(0, 6).join(", ")}</p>}
+      {data.tests && data.tests[0] && <p>Test score {data.tests[0].score}</p>}
+      {data.whatsapp && <a className="mt-1 inline-block underline" href={waLink(data.whatsapp, "Hi")}>WhatsApp</a>}
+      {data.cvText && <pre className="mt-2 max-h-36 overflow-auto whitespace-pre-wrap font-sans text-[12px] text-ink-2">{data.cvText}</pre>}
     </div>
   );
 }

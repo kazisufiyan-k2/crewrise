@@ -20,6 +20,6 @@ Log in at `/login` and choose **I'm looking for a job**, or open `/student/login
 
 Demo accounts (password `demo1234`): `aarav.shah@example.com`, `neha.kapoor@example.com`, `imran.qureshi@example.com`, `diya.menon@example.com`. With the API running, the same accounts exist in SQLite.
 
-1. Sign up or continue as Aarav. Open Profile, upload a CV, paste a public GitHub URL, turn on open to work, Save, then Check GitHub.
+1. Sign up or continue as Aarav. Open Profile, add college, a headline and a WhatsApp number, upload a CV, paste a public GitHub URL, turn on open to work, Save, then Check GitHub. Update CV with Rise keeps a Word file's styles. HR sees the CV and WhatsApp only after the student is shortlisted.
 2. Roles lists open hires with a match % and a learning link. Apply adds the student to that shortlist, tagged RiseCrew registered.
 3. Applications shows each step and its time. When HR sends a test, the submit link is on that application. An offer can be accepted or declined there.

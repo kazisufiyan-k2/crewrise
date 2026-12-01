@@ -15,6 +15,17 @@ export interface DemoStudent {
   salary: string;
   openToWork: boolean;
   cvText: string;
+  headline?: string;
+  about?: string;
+  phone?: string;
+  education?: { school: string; degree: string; branch: string; year: string; cgpa: string };
+  experience?: { company: string; role: string; dates: string; description: string }[];
+  projects?: { title: string; link: string; tech: string; description: string }[];
+  certifications?: { name: string; issuer: string; year: string }[];
+  languages?: string[];
+  cvName?: string;
+  cvKind?: string;
+  cvNote?: string;
   proof: { ok: boolean; note: string; skills: { name: string; evidence: string }[] } | null;
 }
 
@@ -145,6 +156,7 @@ export function asCandidate(stu: DemoStudent, openingId: string): Candidate {
     hue: 200,
     github: stu.github || undefined,
     linkedin: stu.linkedin || undefined,
+    whatsapp: stu.phone || undefined,
     cv: stu.portfolio || undefined,
     jobId: openingId,
   } as Candidate;

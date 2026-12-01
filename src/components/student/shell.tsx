@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Bell, Briefcase, ClipboardList, LogOut, UserRound } from "lucide-react";
-import { Logo, LogoMark } from "@/components/brand/logo";
+import { Logo } from "@/components/brand/logo";
 import { getProfile, liveNotices, logout, signedIn } from "@/lib/student-portal/client";
 import { cn } from "@/lib/utils";
 
@@ -36,12 +36,18 @@ export function StudentShell({ authed, children }: { authed: boolean; children: 
   const path = usePathname();
   const router = useRouter();
   const [name, setName] = useState("");
+  const [headline, setHeadline] = useState("");
+  const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const on = authed || (typeof document !== "undefined" && /(?:^|; )rc_role=student(?:;|$)/.test(document.cookie));
 
   useEffect(() => {
     if (!on && !signedIn()) return;
-    getProfile().then((p) => setName(p.name)).catch(() => {});
+    getProfile().then((p) => {
+      setName(p.name);
+      setHeadline(p.headline || p.targets?.[0] || "");
+      setOpen(Boolean(p.openToWork));
+    }).catch(() => {});
   }, [on, path]);
 
   useEffect(() => {
@@ -77,7 +83,7 @@ export function StudentShell({ authed, children }: { authed: boolean; children: 
         className={cn(
           "relative flex h-9 items-center gap-2.5 rounded-xl text-[13.5px] font-medium transition-colors",
           compact ? "shrink-0 px-3" : "px-2.5",
-          active ? "border border-line bg-white text-ink shadow-soft" : "text-subtle hover:bg-white hover:text-ink",
+          active ? "border border-line bg-white text-ink shadow-soft" : "text-subtle hover:-translate-y-px hover:bg-white hover:text-ink hover:shadow-soft",
         )}
       >
         <l.icon className="size-4" strokeWidth={active ? 2.2 : 1.8} />
@@ -97,10 +103,10 @@ export function StudentShell({ authed, children }: { authed: boolean; children: 
         </div>
         <div className="px-3">
           <div className="flex items-center gap-2.5 rounded-xl border border-line bg-white px-2.5 py-2 shadow-soft">
-            <LogoMark className="size-8" />
+            <span className="grid size-8 place-items-center rounded-full bg-ink text-[11px] font-semibold text-white">{initials}</span>
             <span className="min-w-0 leading-tight">
-              <span className="block truncate text-[13px] font-semibold text-ink">Your search</span>
-              <span className="block text-[11.5px] text-subtle">Open to work</span>
+              <span className="block truncate text-[13px] font-semibold text-ink">{name || "Your profile"}</span>
+              <span className="block truncate text-[11.5px] text-subtle">{headline || "Add a headline"}{open ? " · Open to work" : ""}</span>
             </span>
           </div>
         </div>
