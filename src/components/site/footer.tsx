@@ -73,7 +73,8 @@ export function Footer() {
       </div>
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-2 px-5 py-6 text-[13px] text-subtle sm:flex-row sm:items-center sm:px-8">
-          <p>Made in Surat, Gujarat · Built for Homingo Hack Days 2026</p>
+          <p>© 2026 RiseCrew. All rights reserved.</p>
+          <p>Made in Surat, Gujarat · Built for Homingo Hackathon Edition 01</p>
           <p>Demo data only. No real candidates.</p>
         </div>
       </div>

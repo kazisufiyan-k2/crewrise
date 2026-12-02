@@ -46,11 +46,11 @@ export default function ApplicationDetail() {
   }, [app]);
 
   if (app === undefined) {
-    return <div className="space-y-3"><div className="h-28 animate-pulse rounded-2xl bg-ink/[0.05]" /><div className="h-40 animate-pulse rounded-2xl bg-ink/[0.05]" /></div>;
+    return <div className="space-y-3"><div className="h-28 animate-pulse rounded-xl bg-ink/[0.05]" /><div className="h-40 animate-pulse rounded-xl bg-ink/[0.05]" /></div>;
   }
   if (app === null) {
     return (
-      <div className="rounded-2xl border border-line bg-white px-6 py-10 text-center shadow-soft">
+      <div className="rounded-xl border border-line bg-white px-6 py-10 text-center">
         <p className="text-[15px] font-semibold text-ink">Application not found</p>
         <p className="mt-1 text-[13px] text-subtle">{error || "It may have been removed when the demo reset."}</p>
         <Link href="/student/applications" className={`${btn.secondary} mt-4`}>Back to applications</Link>
@@ -85,7 +85,7 @@ export default function ApplicationDetail() {
         <ArrowLeft className="size-4" /> All applications
       </Link>
 
-      <section className="rounded-2xl border border-line bg-white p-5 shadow-soft">
+      <section className="rounded-xl border border-line bg-white p-5">
         <div className="flex flex-wrap items-start gap-4">
           <CompanyLogo name={COMPANY.name} />
           <div className="min-w-0 flex-1">
@@ -109,13 +109,13 @@ export default function ApplicationDetail() {
 
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <div className="space-y-4">
-          <section className={cn("rounded-2xl border p-5", app.status === "rejected" ? "border-bad/20 bg-bad/[0.03]" : "border-rise/25 bg-rise-soft/50")}>
+          <section className={cn("rounded-xl border p-5", app.status === "rejected" ? "border-bad/20 bg-bad/[0.03]" : "border-rise/25 bg-rise-soft/50")}>
             <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-subtle">What happens next</p>
             <p className="mt-1.5 text-[14px] leading-relaxed text-ink">{info.next}</p>
           </section>
 
           {app.status === "test_sent" && (
-            <section className="rounded-2xl border border-line bg-white p-5 shadow-soft" data-testid="task-card">
+            <section className="rounded-xl border border-line bg-white p-5" data-testid="task-card">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-start gap-3">
                   <span className="grid size-10 place-items-center rounded-xl bg-proof-soft text-[#c25f08]"><ClipboardCheck className="size-5" /></span>
@@ -140,7 +140,7 @@ export default function ApplicationDetail() {
           )}
 
           {app.status === "offer" && app.letter && (
-            <section className="rounded-2xl border border-line bg-white p-5 shadow-soft">
+            <section className="rounded-xl border border-line bg-white p-5">
               <p className="text-[14.5px] font-semibold text-ink">Offer letter</p>
               <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap rounded-xl bg-cream-2/50 p-3 font-sans text-[13px] leading-relaxed text-ink-2">{app.letter}</pre>
               {!app.decision && (
@@ -154,7 +154,7 @@ export default function ApplicationDetail() {
           {app.decision && <p className="text-[13px] text-subtle">You {app.decision === "accept" ? "accepted" : "declined"} this offer.</p>}
 
           {CAN_WITHDRAW.has(app.status) && (
-            <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-5 py-4 shadow-soft">
+            <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-white px-5 py-4">
               <p className="text-[13px] text-subtle">{confirm ? "Withdraw this application? The hiring team will be told and you cannot undo it." : "Not interested any more?"}</p>
               {confirm ? (
                 <div className="flex gap-2">
@@ -168,7 +168,7 @@ export default function ApplicationDetail() {
           )}
         </div>
 
-        <aside className="rounded-2xl border border-line bg-white p-5 shadow-soft">
+        <aside className="rounded-xl border border-line bg-white p-5">
           <p className="text-[14px] font-semibold text-ink">Activity</p>
           <ol className="mt-3 space-y-0">
             {timeline.map((ev, i) => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { animate, motion, useInView, useMotionValue, useTransform } from "framer-motion";
+import { animate, motion, useInView, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -28,17 +28,25 @@ export function MatchRing({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-40px" });
+  const reduce = useReducedMotion();
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
-  const mv = useMotionValue(from);
+  const mv = useMotionValue(value);
   const offset = useTransform(mv, (v) => c - (v / 100) * c);
   const [shown, setShown] = useState(from);
 
   useEffect(() => {
     if (!inView) return;
+    if (reduce) {
+      mv.set(value);
+      setShown(Math.round(value));
+      return;
+    }
+    mv.set(from);
+    setShown(Math.round(from));
     const ctrl = animate(mv, value, { duration, ease: [0.22, 1, 0.36, 1], onUpdate: (v) => setShown(Math.round(v)) });
     return () => ctrl.stop();
-  }, [inView, value, mv, duration]);
+  }, [inView, value, mv, duration, reduce]);
 
   const col = color ?? scoreColor(value);
   return (
@@ -60,7 +68,7 @@ export function MatchRing({
       <div className="absolute inset-0 grid place-items-center text-center">
         <div>
           <div className="font-semibold tabular-nums tracking-[-0.04em] text-ink" style={{ fontSize: size * 0.26, lineHeight: 1 }}>
-            {shown}
+            {inView ? shown : Math.round(value)}
             <span style={{ fontSize: size * 0.13 }} className="align-top text-subtle">
               %
             </span>

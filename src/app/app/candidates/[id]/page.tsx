@@ -138,12 +138,17 @@ export default function CandidatePage() {
           </div>
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-line px-6 py-3 text-[12.5px] text-subtle">
-          <span className="flex items-center gap-1.5">
-            <MapPin className="size-3.5" /> {blind ? "Hidden" : c.city}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Briefcase className="size-3.5" /> {c.experience} experience
-          </span>
+          {(!blind && c.city && c.city.trim() && c.city !== "—") || blind ? (
+            <span className="flex items-center gap-1.5">
+              <MapPin className="size-3.5" /> {blind ? "Hidden" : c.city}
+            </span>
+          ) : null}
+          {c.experience && c.experience.trim() && c.experience !== "—" ? (
+            <span className="flex items-center gap-1.5">
+              <Briefcase className="size-3.5" /> {c.experience}
+              {!/role|yr|year|month/i.test(c.experience) ? " experience" : ""}
+            </span>
+          ) : null}
           <span className="flex flex-wrap items-center gap-1.5">
             {c.badges.map((b) => (
               <Pill key={b} tone={badgeTone(b)} className="h-5 text-[10.5px]">
@@ -219,19 +224,21 @@ export default function CandidatePage() {
               right={<OlostepBadge />}
             />
             <div className="grid gap-3 p-5 md:grid-cols-2">
-              {c.evidence.map((e) => (
-                <div key={e.url} className="group rounded-2xl border border-line bg-gradient-to-b from-white to-cream/40 p-4 transition hover:border-proof/30">
+              {c.evidence.map((e) => {
+                const kind = /github\.com/i.test(e.url) ? "github" : /linkedin\.com/i.test(e.url) ? "linkedin" : "web";
+                return (
+                <a key={e.url} href={e.url} target="_blank" rel="noopener noreferrer" className="group rounded-2xl border border-line bg-gradient-to-b from-white to-cream/40 p-4 transition hover:border-[#5b9fd6]/40">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-proof-soft text-proof">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#eef6fb] text-[#5b9fd6]">
                         <Globe className="size-4" />
                       </span>
                       <div className="min-w-0">
-                        <p className="text-[13.5px] font-semibold text-ink">{e.title}</p>
-                        <p className="truncate font-mono text-[11.5px] text-subtle">{e.url.replace("https://", "")}</p>
+                        <p className="text-[13.5px] font-semibold text-ink">{e.title}{kind === "github" ? " · GitHub" : kind === "linkedin" ? " · LinkedIn" : ""}</p>
+                        <p className="truncate font-mono text-[11.5px] text-[#2b6ea3] underline-offset-2 group-hover:underline">{e.url.replace(/^https?:\/\//, "")}</p>
                       </div>
                     </div>
-                    <ExternalLink className="size-3.5 shrink-0 text-subtle" />
+                    <ExternalLink className="size-3.5 shrink-0 text-[#5b9fd6]" />
                   </div>
                   <ul className="mt-3 space-y-1.5">
                     {e.facts.map((f) => (
@@ -246,8 +253,9 @@ export default function CandidatePage() {
                     </span>
                     {e.checked}
                   </div>
-                </div>
-              ))}
+                </a>
+              );
+              })}
             </div>
           </Card>
 

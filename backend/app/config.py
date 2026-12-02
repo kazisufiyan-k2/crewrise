@@ -19,6 +19,15 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.5-flash"
     groq_model: str = "openai/gpt-oss-120b"
 
+    # Local OpenAI-compatible server, e.g. http://127.0.0.1:11434
+    # Empty URL means Ollama is skipped, even if a model name is set.
+    ollama_base_url: str = ""
+    ollama_model: str = "llama3.2"
+    # Comma-separated. Only listed providers are tried, then the offline fallback.
+    # Use "ollama" so candidate data never leaves this machine.
+    # Default keeps the free cloud path first: gemini,groq,ollama
+    llm_provider_order: str = "gemini,groq,ollama"
+
     crustdata_api_key: str = ""
     olostep_api_key: str = ""
 

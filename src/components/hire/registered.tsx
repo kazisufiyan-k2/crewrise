@@ -5,7 +5,7 @@ import { Pill } from "@/components/common/status";
 import { waLink } from "@/lib/hire/portfolio";
 import type { Candidate } from "@/lib/types";
 import { isLiveApi } from "@/lib/api";
-import { loadBag } from "@/lib/student-portal/demo";
+import { loadBag, SEED } from "@/lib/student-portal/demo";
 import { downloadResume } from "@/lib/student/download";
 import { hasProfileResume, profileToResume, type ProfileLike } from "@/lib/student/profile-resume";
 
@@ -45,7 +45,7 @@ export function StudentDossier({ candidateId }: { candidateId: string }) {
   useEffect(() => {
     if (!isLiveApi()) {
       // Demo mode: the registered student lives in this browser
-      const stu = loadBag().students.find((x) => `reg-${x.id}` === candidateId || candidateId.startsWith(`reg-${x.id}-`));
+      const stu = [...loadBag().students, ...SEED].find((x) => `reg-${x.id}` === candidateId || candidateId.startsWith(`reg-${x.id}-`));
       if (stu && stu.openToWork) {
         const { password: _pw, ...rest } = stu;
         void _pw;

@@ -99,10 +99,10 @@ export default function AboutPage() {
                   Help small businesses hire with proof, and give tier 3 students a <span className="font-serif font-normal italic text-subtle">fair look.</span>
                 </h2>
                 <p className="mt-5 max-w-lg text-[15px] leading-relaxed text-subtle">
-                  We are team <b className="font-semibold text-ink">terise</b>, building from Surat, Gujarat. We see this problem around us: owners who hire on gut feel, and capable students who never get a call. RiseCrew is our answer for the Homingo Hack Days 2026, Agents track.
+                  We are team <b className="font-semibold text-ink">terise</b>, led by Kazi Sufiyan, building from Surat, Gujarat. We see this problem around us: owners who hire on gut feel, and capable students who never get a call. RiseCrew is our answer for the Homingo Hack Days 2026, Agents track.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-2">
-                  {["Team terise", "Surat, Gujarat", "Homingo Hack Days 2026", "Agents track"].map((t) => (
+                  {["Team terise", "Kazi Sufiyan", "Surat, Gujarat", "Homingo Hackathon Edition 01", "Agents track"].map((t) => (
                     <span key={t} className="rounded-full border border-line bg-cream px-3 py-1 text-[12.5px] font-medium text-ink-2">
                       {t}
                     </span>

@@ -35,7 +35,7 @@ export function ApplicationCard({ app, opening, company = COMPANY.name }: { app:
   const info = statusInfo(app.status);
   const applied = app.events[0]?.at;
   return (
-    <article data-testid="application-card" className="rounded-2xl border border-line bg-white p-5 shadow-soft transition hover:border-rise/40">
+    <article data-testid="application-card" className="rounded-xl border border-line bg-white p-5 transition hover:border-rise/40">
       <div className="flex items-start gap-3">
         <CompanyLogo name={company} />
         <div className="min-w-0 flex-1">
@@ -58,7 +58,7 @@ export function ApplicationCard({ app, opening, company = COMPANY.name }: { app:
           {app.status === "test_sent" && app.deadlineAt ? <>Task due <b className="font-semibold">{ist(app.deadlineAt)}</b>. </> : null}
           {info.next}
         </p>
-        <Link href={`/student/applications/${app.id}`} className="inline-flex h-8 items-center gap-0.5 rounded-full border border-line bg-white px-3 text-[12.5px] font-medium text-ink transition hover:border-rise/40 hover:text-[#13865c]">
+        <Link href={`/student/applications/${app.id}`} className="inline-flex h-8 items-center gap-0.5 rounded-lg border border-line bg-white px-3 text-[12.5px] font-medium text-ink transition hover:border-rise/40 hover:text-[#13865c]">
           View details <ChevronRight className="size-3.5" />
         </Link>
       </div>

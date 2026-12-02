@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { FolderPlus, MapPin, Plus, Users, BadgeCheck, Search } from "lucide-react";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -32,7 +33,7 @@ function FolderCard({ o, i }: { o: Opening; i: number }) {
   const c = FOLDER[o.status];
   return (
     <motion.div layout initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ delay: i * 0.05, duration: 0.45 }}>
-      <Link href={`/app?template=${o.id}`} className="group block rounded-[28px] border border-line bg-white p-3 shadow-soft transition hover:-translate-y-1 hover:shadow-float">
+      <Link href={`/app/openings/${o.id}`} className="group block rounded-[28px] border border-line bg-white p-3 shadow-soft transition hover:-translate-y-1 hover:shadow-float">
         <div className="relative h-44 [perspective:900px]">
           {/* back + tab */}
           <div className="absolute inset-x-1 bottom-0 top-4 rounded-[18px]" style={{ background: c.back }} />
@@ -94,6 +95,7 @@ function FolderCard({ o, i }: { o: Opening; i: number }) {
 const FILTERS: ("all" | OpeningStatus)[] = ["all", "active", "draft", "paused"];
 
 export default function OpeningsPage() {
+  const router = useRouter();
   const { data, setData, loading, error } = useData(getOpenings);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
   const [q, setQ] = useState("");
@@ -193,7 +195,8 @@ export default function OpeningsPage() {
               setData((d) => [{ ...o, tone: "rise", skills: ["Draft"] }, ...(d ?? [])]);
               setOpen(false);
               setForm({ title: "", location: "India", salary: "" });
-              toast.success("Opening saved as draft", { description: "Scout will draft the checklist next." });
+              toast.success("Opening saved as draft", { description: "Opening the folder." });
+              router.push(`/app/openings/${o.id}`);
             }}
           >
             <div className="space-y-1.5">

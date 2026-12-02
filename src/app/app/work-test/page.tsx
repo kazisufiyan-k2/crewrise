@@ -8,7 +8,6 @@ import { PageHeader, Card, CardHeader, EmptyState } from "@/components/app/page-
 import { btn } from "@/components/app/btn";
 import { AgentAvatar } from "@/components/crew/agent-avatar";
 import { AgentPill } from "@/components/crew/agent-pill";
-import { Mascot } from "@/components/crew/mascot";
 import { MatchRing, MatchPill } from "@/components/common/match-ring";
 import { ReasonList, WhyButton } from "@/components/common/why-button";
 import { PersonAvatar } from "@/components/common/person-avatar";
@@ -16,6 +15,8 @@ import { ConfirmAction } from "@/components/common/confirm-action";
 import { Pill } from "@/components/common/status";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FlowBar } from "@/components/hire/flow-bar";
+import { AskEmailAction } from "@/components/hire/links";
+import { portfolioOf } from "@/lib/hire/portfolio";
 import { Clock } from "@/components/hire/ago";
 import { useCurrentRun, useHire, useHydrated } from "@/hooks/use-hire";
 import { assignmentFor } from "@/lib/hire/closing";
@@ -163,7 +164,7 @@ function WorkTestFlow({ run }: { run: HireRun }) {
                 data-testid="wt-notes"
               />
               <div className="mt-4 flex flex-wrap items-center gap-2 text-[12.5px] text-subtle">
-                <AgentAvatar agent="scout" size="xs" />
+                <AgentAvatar agent="scout" size="xs" mood={p === "test-formatting" ? "working" : "idle"} />
                 {p === "test-formatting" ? (
                   <AgentPill agent="scout" size="sm">
                     Scout is turning this into Goal, Steps, Deliverable and Time
@@ -177,7 +178,7 @@ function WorkTestFlow({ run }: { run: HireRun }) {
 
           {step === 1 && p === "test-formatting" && (
             <Card className="flex items-center gap-5 p-6">
-              <Mascot agent="scout" mood="working" size={84} shadow={false} />
+              <AgentAvatar agent="scout" size="lg" mood="working" />
               <div className="flex-1 space-y-2">
                 <Skeleton className="h-5 w-1/2" />
                 <Skeleton className="h-3.5 w-3/4" />
@@ -254,7 +255,7 @@ function WorkTestFlow({ run }: { run: HireRun }) {
               ) : (
                 <motion.div key="wait" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                   <Card className="flex items-center gap-5 p-6">
-                    <Mascot agent="proof" mood="thinking" size={84} shadow={false} />
+                    <AgentAvatar agent="proof" size="lg" mood="thinking" />
                     <div>
                       <p className="text-[15px] font-semibold text-ink">Proof grades each answer as it arrives</p>
                       <p className="mt-1 text-[13px] text-subtle">Name and photo are hidden. Scores follow the rubric above.</p>
@@ -288,23 +289,28 @@ function WorkTestFlow({ run }: { run: HireRun }) {
                   const canPick = p === "test-ready";
                   return (
                     <li key={c.id} className="border-b border-line last:border-0">
-                      <button
-                        type="button"
-                        disabled={!canPick}
-                        onClick={() => togglePick(run.id, c.id)}
-                        className={cn("flex w-full items-center gap-3 px-5 py-3 text-left transition", canPick ? "hover:bg-cream/50" : "cursor-default", !on && canPick && "opacity-60")}
-                        aria-pressed={on}
-                      >
-                        <span className={cn("grid size-5 shrink-0 place-items-center rounded-md border", canPick && on ? "border-ink bg-ink text-white" : "border-line bg-white")}>
-                          {canPick && on && <Check className="size-3.5" strokeWidth={3} />}
-                        </span>
-                        <PersonAvatar initials={c.initials} hue={c.hue} size={30} />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[13.5px] font-medium text-ink">{c.name}</span>
-                          <span className="block truncate text-[11.5px] text-subtle">{v ? `${v.badge} · ${v.verified}/${v.total} claims` : c.headline}</span>
-                        </span>
-                        <MatchPill value={c.match} />
-                      </button>
+                      <div className={cn("px-5 py-3", !on && canPick && "opacity-60")}>
+                        <button
+                          type="button"
+                          disabled={!canPick}
+                          onClick={() => togglePick(run.id, c.id)}
+                          className={cn("flex w-full items-center gap-3 text-left transition", canPick ? "hover:bg-transparent" : "cursor-default")}
+                          aria-pressed={on}
+                        >
+                          <span className={cn("grid size-5 shrink-0 place-items-center rounded-md border", canPick && on ? "border-ink bg-ink text-white" : "border-line bg-white")}>
+                            {canPick && on && <Check className="size-3.5" strokeWidth={3} />}
+                          </span>
+                          <PersonAvatar initials={c.initials} hue={c.hue} size={30} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[13.5px] font-medium text-ink">{c.name}</span>
+                            <span className="block truncate text-[11.5px] text-subtle">{v ? `${v.badge} · ${v.verified}/${v.total} claims` : c.headline}</span>
+                          </span>
+                          <MatchPill value={c.match} />
+                        </button>
+                        <div className="mt-1.5 pl-8">
+                          <ContactHint c={c} />
+                        </div>
+                      </div>
                     </li>
                   );
                 }
@@ -518,5 +524,18 @@ function Block({ icon, title, children, className }: { icon: React.ReactNode; ti
       </p>
       {children}
     </div>
+  );
+}
+
+function ContactHint({ c }: { c: import("@/lib/types").Candidate }) {
+  const hire = useHire();
+  const p = portfolioOf(c, hire.contacts[c.id]);
+  if (p.email) {
+    return <span className="mt-0.5 block truncate text-[11px] text-[#2b6ea3]">Work-test notice will go to {p.email}</span>;
+  }
+  return (
+    <span className="mt-1 block" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
+      <AskEmailAction c={c} portfolio={p} className="inline-block" />
+    </span>
   );
 }

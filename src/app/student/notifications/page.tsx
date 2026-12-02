@@ -53,22 +53,22 @@ export default function NotificationsPage() {
           <p className="mt-1 text-[14px] text-subtle">Updates when a hiring team moves your application.</p>
         </div>
         {unread.length > 0 && (
-          <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-4 text-[13px] font-medium text-ink shadow-soft transition hover:border-rise/40" onClick={() => read(unread.map((r) => r.id))}>
+          <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-4 text-[13px] font-medium text-ink transition hover:border-rise/40" onClick={() => read(unread.map((r) => r.id))}>
             <CheckCheck className="size-4 text-rise" /> Mark all as read
           </button>
         )}
       </div>
-      <div className="inline-flex rounded-full border border-line bg-white p-0.5 text-[12.5px] font-medium">
+      <div className="inline-flex rounded-lg border border-line bg-white p-0.5 text-[12.5px] font-medium">
         {(["all", "unread"] as const).map((t) => (
-          <button key={t} type="button" onClick={() => setFilter(t)} className={cn("h-8 rounded-full px-3.5 capitalize transition", filter === t ? "bg-ink text-white" : "text-subtle hover:text-ink")}>
+          <button key={t} type="button" onClick={() => setFilter(t)} className={cn("h-8 rounded-md px-3.5 capitalize transition", filter === t ? "bg-ink/[0.07] text-ink" : "text-subtle hover:text-ink")}>
             {t === "all" ? `All (${rows?.length ?? 0})` : `Unread (${unread.length})`}
           </button>
         ))}
       </div>
       {rows === null ? (
-        <div className="h-48 animate-pulse rounded-2xl bg-ink/[0.05]" />
+        <div className="h-48 animate-pulse rounded-xl bg-ink/[0.05]" />
       ) : shown.length > 0 ? (
-        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white shadow-soft">
+        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-white">
           {shown.map((n) => {
             const isNew = !seen.includes(n.id);
             const { Icon, cls } = iconFor(n.text);
@@ -95,7 +95,7 @@ export default function NotificationsPage() {
           })}
         </ul>
       ) : (
-        <div className="rounded-2xl border border-line bg-white px-6 py-10 text-center shadow-soft">
+        <div className="rounded-xl border border-line bg-white px-6 py-10 text-center">
           <Bell className="mx-auto size-6 text-subtle" />
           <p className="mt-2 text-[15px] font-semibold text-ink">{filter === "unread" ? "You're all caught up" : "No updates yet"}</p>
           <p className="mt-1 text-[13px] text-subtle">When a company moves your application, it shows up here.</p>

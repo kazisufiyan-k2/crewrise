@@ -1,3 +1,4 @@
+import { AgentAvatar } from "@/components/crew/agent-avatar";
 import { AGENTS } from "@/lib/agents";
 import type { AgentId } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -38,14 +39,18 @@ export function AgentPill({
   );
 }
 
-/** Same idea inside a dark or colored button: a small pulsing white dot with a label. */
-export function BusyLabel({ children }: { children: React.ReactNode }) {
+/** Same idea inside a dark or colored button. Pass an agent to show its orbiting icon. */
+export function BusyLabel({ children, agent }: { children: React.ReactNode; agent?: AgentId }) {
   return (
     <span className="inline-flex items-center gap-2">
-      <span className="relative grid size-2 place-items-center" aria-hidden>
-        <span className="absolute inset-0 animate-pulse-ring rounded-full bg-white" />
-        <span className="relative size-2 rounded-full bg-white" />
-      </span>
+      {agent ? (
+        <AgentAvatar agent={agent} size="xs" mood="working" className="border-white/25 bg-white/15 text-white" />
+      ) : (
+        <span className="relative grid size-2 place-items-center" aria-hidden>
+          <span className="absolute inset-0 animate-pulse-ring rounded-full bg-white" />
+          <span className="relative size-2 rounded-full bg-white" />
+        </span>
+      )}
       {children}
     </span>
   );

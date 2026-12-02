@@ -44,7 +44,7 @@ function AgentCard({ d, i }: { d: Desk; i: number }) {
       data-mood={d.mood}
     >
       <div className="flex items-start gap-3">
-        <AgentAvatar agent={d.agent} size="lg" happy={d.mood === "done"} />
+        <AgentAvatar agent={d.agent} size="lg" mood={d.mood === "working" ? "working" : d.mood === "needs" ? "thinking" : d.mood === "done" ? "active" : "idle"} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-[15px] font-semibold tracking-tight text-ink">{a.name}</h3>
@@ -176,7 +176,7 @@ export default function OfficePage() {
                     <li key={d.agent} className="flex items-center gap-2">
                       {i > 0 && <ArrowRight className="size-3.5 text-subtle/60" />}
                       <span className={cn("inline-flex items-center gap-2 rounded-full border bg-white py-1 pl-1 pr-2.5", d.mood === "working" ? "border-ink/20" : "border-line")}>
-                        <AgentAvatar agent={d.agent} size="xs" />
+                        <AgentAvatar agent={d.agent} size="xs" mood={d.mood === "working" ? "working" : d.mood === "needs" ? "thinking" : "idle"} />
                         <span className="text-[12.5px] font-medium text-ink">{AGENTS[d.agent].name}</span>
                         <span className={cn("text-[11px]", MOOD[d.mood].tone)}>{d.status}</span>
                       </span>

@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, ArrowUp, Paperclip, ShieldCheck, Sparkles, X } from "lucide-react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Mascot } from "@/components/crew/mascot";
+import { StandingCrew } from "@/components/crew/mascot";
 import { AgentAvatar } from "@/components/crew/agent-avatar";
 import { Card } from "@/components/app/page-header";
 import { Pill } from "@/components/common/status";
@@ -105,13 +105,11 @@ function Home() {
       <div className="relative flex min-w-0 flex-1 flex-col items-center px-4 pb-16 pt-10 sm:px-8 sm:pt-14">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[radial-gradient(60%_60%_at_50%_0%,rgba(233,220,200,0.16),transparent)]" />
         <div className="relative w-full max-w-[720px]">
-          <div className="flex items-end justify-center gap-1">
-            {(["scout", "captain", "proof"] as const).map((a, i) => (
-              <motion.div key={a} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 * i, duration: 0.5 }}>
-                <Mascot agent={a} mood="idle" size={a === "captain" ? 86 : 72} shadow={false} />
-              </motion.div>
-            ))}
-          </div>
+          <StandingCrew
+            className="gap-1 sm:gap-2"
+            agents={["scout", "captain", "proof", "rise"]}
+            sizes={{ scout: 72, captain: 86, proof: 72, rise: 72 }}
+          />
           <h1 className="mt-5 text-center text-[30px] font-semibold tracking-[-0.045em] text-ink sm:text-[40px]">
             Who do you want to <span className="font-serif font-normal italic text-subtle">hire</span> today?
           </h1>
@@ -123,7 +121,7 @@ function Home() {
               className="mt-6 flex items-center gap-3 rounded-2xl border border-line bg-white p-3 pl-4 shadow-soft transition hover:border-ink/15"
               data-testid="continue-hire"
             >
-              <AgentAvatar agent="captain" size="sm" />
+              <AgentAvatar agent="captain" size="sm" mood="working" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13.5px] font-semibold text-ink">{inFlight.title}</span>
                 <span className="block text-[12px] text-subtle">

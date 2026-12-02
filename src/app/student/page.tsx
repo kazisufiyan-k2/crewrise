@@ -16,7 +16,7 @@ import { applications, apply, getProfile, roles, saveProfile, signedIn, type App
 const ACTIVE = new Set(["applied", "shortlisted", "sourced", "test_sent", "under_review", "technical", "hr", "offer"]);
 
 function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-2xl bg-ink/[0.05]", className)} />;
+  return <div className={cn("animate-pulse rounded-xl bg-ink/[0.05]", className)} />;
 }
 
 export default function StudentHome() {
@@ -119,14 +119,14 @@ export default function StudentHome() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Link href="/student/profile" className="inline-flex h-9 items-center rounded-full border border-line bg-white px-4 text-[13.5px] font-medium text-ink shadow-soft transition hover:border-ink/20">Edit profile</Link>
+          <Link href="/student/profile" className="inline-flex h-9 items-center rounded-lg border border-line bg-white px-4 text-[13.5px] font-medium text-ink transition hover:border-ink/20">Edit profile</Link>
           <a href="#roles" className={ctaClass}>Find jobs <ArrowRight className="size-4" /></a>
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((s) => (
-          <Link key={s.label} href={s.href} className="rounded-xl border border-line bg-white px-5 py-4 shadow-soft transition hover:border-rise/40">
+          <Link key={s.label} href={s.href} className="rounded-xl border border-line bg-white px-5 py-4 transition hover:border-rise/40">
             <p className="text-[13px] text-subtle">{s.label}</p>
             <p className="mt-1 text-2xl font-semibold tracking-tight text-ink">{s.n}</p>
           </Link>
@@ -134,7 +134,7 @@ export default function StudentHome() {
       </div>
 
       {profile ? (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid items-start gap-4 lg:grid-cols-2">
           <ProfileChecklist score={profile.strength.score} items={profile.strength.items || []} hrefBase="/student/profile" compact />
           <RiseSuggests gaps={gaps} onAdd={(s) => void addSkill(s)} have={profile.skills} />
         </div>
@@ -154,7 +154,7 @@ export default function StudentHome() {
               const last = app.events.at(-1);
               return (
                 <li key={app.id}>
-                  <Link href={`/student/applications/${app.id}`} className="flex h-full items-start gap-3 rounded-xl border border-line bg-white p-4 shadow-soft transition hover:border-rise/40">
+                  <Link href={`/student/applications/${app.id}`} className="flex h-full items-start gap-3 rounded-xl border border-line bg-white p-4 transition hover:border-rise/40">
                     <CompanyLogo name={company} size="sm" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[14px] font-semibold text-ink">{app.role}</span>
@@ -175,13 +175,13 @@ export default function StudentHome() {
             <h2 className="text-[16px] font-semibold text-ink">Recommended jobs</h2>
             <p className="text-[12.5px] text-subtle">Sorted by how well your skills match</p>
           </div>
-          <div className="inline-flex rounded-full border border-line bg-white p-0.5 text-[12.5px] font-medium">
+          <div className="inline-flex rounded-lg border border-line bg-white p-0.5 text-[12.5px] font-medium">
             {[false, true].map((v) => (
               <button
                 key={String(v)}
                 type="button"
                 onClick={() => setSavedOnly(v)}
-                className={cn("h-8 rounded-full px-3.5 transition", savedOnly === v ? "bg-ink text-white" : "text-subtle hover:text-ink")}
+                className={cn("h-8 rounded-md px-3.5 transition", savedOnly === v ? "bg-ink/[0.07] text-ink" : "text-subtle hover:text-ink")}
               >
                 {v ? `Saved (${savedIds.size})` : "All jobs"}
               </button>
@@ -209,7 +209,7 @@ export default function StudentHome() {
                 </li>
               ))}
           {list !== null && shown.length === 0 && (
-            <li className="col-span-full rounded-2xl border border-dashed border-line bg-white px-4 py-8 text-center text-[13.5px] text-subtle">
+            <li className="col-span-full rounded-xl border border-dashed border-line bg-white px-4 py-8 text-center text-[13.5px] text-subtle">
               {savedOnly ? "No saved jobs yet. Tap the bookmark on a job to save it." : "No jobs match this search. Clear it to see all roles."}
             </li>
           )}

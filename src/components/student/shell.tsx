@@ -6,16 +6,14 @@ import { useEffect, useState } from "react";
 import { Bell, Briefcase, ChevronsUpDown, ClipboardList, FileText, LogOut, UserRound } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Logo } from "@/components/brand/logo";
-import { AgentAvatar } from "@/components/crew/agent-avatar";
-import type { AgentId } from "@/lib/types";
 import { getProfile, liveNotices, logout, signedIn } from "@/lib/student-portal/client";
 import { cn } from "@/lib/utils";
 
-const LINKS: { href: string; label: string; icon: typeof Briefcase; agent?: AgentId; match: (p: string) => boolean }[] = [
-  { href: "/student", label: "Roles", icon: Briefcase, agent: "scout", match: (p) => p === "/student" },
-  { href: "/student/cv", label: "CV & Match", icon: FileText, agent: "rise", match: (p) => p.startsWith("/student/cv") },
-  { href: "/student/applications", label: "Applications", icon: ClipboardList, agent: "captain", match: (p) => p.startsWith("/student/applications") },
-  { href: "/student/profile", label: "Profile", icon: UserRound, agent: "proof", match: (p) => p.startsWith("/student/profile") },
+const LINKS: { href: string; label: string; icon: typeof Briefcase; match: (p: string) => boolean }[] = [
+  { href: "/student", label: "Roles", icon: Briefcase, match: (p) => p === "/student" },
+  { href: "/student/cv", label: "CV & Match", icon: FileText, match: (p) => p.startsWith("/student/cv") },
+  { href: "/student/applications", label: "Applications", icon: ClipboardList, match: (p) => p.startsWith("/student/applications") },
+  { href: "/student/profile", label: "Profile", icon: UserRound, match: (p) => p.startsWith("/student/profile") },
   { href: "/student/notifications", label: "Notifications", icon: Bell, match: (p) => p.startsWith("/student/notifications") },
 ];
 
@@ -96,12 +94,12 @@ export function StudentShell({ authed, children }: { authed: boolean; children: 
         key={l.href}
         href={l.href}
         className={cn(
-          "group relative flex h-9 items-center gap-2.5 rounded-xl text-[13.5px] font-medium transition-colors",
+          "group relative flex h-9 items-center gap-2.5 rounded-lg text-[13.5px] font-medium transition-colors",
           compact ? "shrink-0 px-3" : "px-2.5",
-          active ? "border-l-2 border-rise bg-rise-soft text-ink" : "border-l-2 border-transparent text-subtle hover:-translate-y-px hover:bg-white hover:text-ink",
+          active ? "bg-ink/[0.06] text-ink" : "text-subtle hover:bg-ink/[0.04] hover:text-ink",
         )}
       >
-        {l.agent ? <AgentAvatar agent={l.agent} size="xs" className="transition group-hover:-translate-y-px" /> : <l.icon className="size-4" strokeWidth={active ? 2.2 : 1.8} />}
+        <l.icon className={cn("size-4", active ? "text-[#13865c]" : "text-subtle group-hover:text-ink")} strokeWidth={1.8} />
         <span>{l.label}</span>
         {l.href === "/student/notifications" && unread > 0 && (
           <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-rise px-1.5 text-[10.5px] font-bold text-white">{unread}</span>
@@ -126,7 +124,7 @@ export function StudentShell({ authed, children }: { authed: boolean; children: 
         <div className="mt-auto p-3">
           <button
             type="button"
-            className="flex h-9 w-full items-center gap-2.5 rounded-xl px-2.5 text-[13.5px] font-medium text-subtle transition hover:bg-white hover:text-ink"
+            className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] font-medium text-subtle transition hover:bg-ink/[0.04] hover:text-ink"
             onClick={signOut}
           >
             <LogOut className="size-4" /> Log out
@@ -143,7 +141,7 @@ export function StudentShell({ authed, children }: { authed: boolean; children: 
             {LINKS.map((l) => item(l, true))}
           </nav>
         </div>
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-5 md:px-8 md:py-6">{children}</main>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-10 md:py-8">{children}</main>
       </div>
     </div>
   );
@@ -184,7 +182,7 @@ function ProfileMenu({
         data-testid="profile-chip"
         className={cn(
           "outline-none",
-          compact ? "rounded-full" : "w-full rounded-2xl border border-line bg-white p-2.5 text-left shadow-soft transition hover:border-rise/40",
+          compact ? "rounded-full" : "w-full rounded-lg border border-line bg-white p-2.5 text-left transition hover:bg-cream-2",
         )}
       >
         {compact ? (
@@ -216,7 +214,7 @@ function ProfileMenu({
           </span>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={compact ? "end" : "start"} sideOffset={6} className="w-60! rounded-2xl p-1.5 shadow-float">
+      <DropdownMenuContent align={compact ? "end" : "start"} sideOffset={6} className="w-60! rounded-xl p-1.5 shadow-float">
         <div className="flex items-center gap-2.5 px-2 py-2">
           <Avatar initials={initials} size="sm" />
           <div className="min-w-0">

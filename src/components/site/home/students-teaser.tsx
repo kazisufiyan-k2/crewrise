@@ -65,10 +65,6 @@ export function StudentsTeaser() {
         @keyframes rc-sweep {
           to { --rc-angle: 360deg; }
         }
-        @keyframes rc-blink {
-          0%, 88%, 100% { transform: scaleY(0); }
-          93%, 96% { transform: scaleY(1); }
-        }
         .rc-travel {
           animation: rc-travel 6s ease-in-out infinite alternate;
         }
@@ -87,18 +83,6 @@ export function StudentsTeaser() {
             linear-gradient(to bottom, transparent, #000 8%, #000 94%, transparent);
           mask-composite: intersect;
         }
-        .rc-lid {
-          position: absolute;
-          z-index: 2;
-          border-radius: 50%;
-          background: #5aae96;
-          transform: scaleY(0);
-          transform-origin: center 35%;
-          animation: rc-blink 5.4s ease-in-out infinite;
-          pointer-events: none;
-        }
-        .rc-lid-l { left: 20.5%; top: 37.6%; width: 20%; height: 14.5%; }
-        .rc-lid-r { left: 43%; top: 38.2%; width: 20.5%; height: 14.2%; animation-delay: 0.04s; }
         .rc-job-cta {
           border: 1.5px solid transparent;
           background:

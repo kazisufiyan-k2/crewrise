@@ -1,4 +1,5 @@
 import type { Candidate, Claim, Evidence, TimelineItem } from "../types";
+import { asCandidate, loadBag, SEED } from "../student-portal/demo";
 
 const baseTimeline = (name: string): TimelineItem[] => [
   { agent: "scout", text: `Found ${name} via Crustdata and matched the skills checklist`, time: "Today, 10:02" },
@@ -455,7 +456,13 @@ export const CANDIDATES_BY_JOB: Record<string, string[]> = {
   "acc-surat": ["priya-desai", "rohan-patel", "vikram-joshi", "imran-shaikh"],
 };
 
-export const getCandidate = (id: string) => CANDIDATES.find((c) => c.id === id);
+export const getCandidate = (id: string) => {
+  const found = CANDIDATES.find((c) => c.id === id);
+  if (found) return found;
+  if (!id.startsWith("reg-") || typeof window === "undefined") return undefined;
+  const stu = [...loadBag().students, ...SEED].find((s) => `reg-${s.id}` === id || id.startsWith(`reg-${s.id}-`));
+  return stu ? asCandidate(stu, "demo") : undefined;
+};
 
 export const candidatesForJob = (jobId: string) => {
   const ids = CANDIDATES_BY_JOB[jobId];

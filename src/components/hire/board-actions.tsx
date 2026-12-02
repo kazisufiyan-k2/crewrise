@@ -146,7 +146,7 @@ export function BoardActions({ c }: { c: Candidate }) {
         </div>
       )}
       {contact.whatsapp && assignment && (
-        <a className={`${btn.ghost} ${btn.sm}`} href={waLink(contact.whatsapp, `Hi ${c.name.split(" ")[0]}, your work test link: ${link}`)} target="_blank" rel="noreferrer">
+        <a className={`${btn.ghost} ${btn.sm}`} href={waLink(contact.whatsapp, `Hi ${c.name.split(" ")[0]}, your work test link: ${link}`)} target="_blank" rel="noopener noreferrer">
           WhatsApp reminder
         </a>
       )}

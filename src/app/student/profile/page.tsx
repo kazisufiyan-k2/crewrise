@@ -81,7 +81,7 @@ function validate(p: Profile) {
 
 function Section({ id, title, hint, done, children }: { id: string; title: string; hint: string; done?: boolean; children: React.ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-24 rounded-2xl border border-line bg-white shadow-soft">
+    <section id={id} className="scroll-mt-24 rounded-xl border border-line bg-white">
       <header className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
         <div>
           <h2 className="text-[15.5px] font-semibold text-ink">{title}</h2>
@@ -130,13 +130,13 @@ export default function ProfilePage() {
 
   if (!profile) {
     return error ? (
-      <div className="rounded-2xl border border-line bg-white px-6 py-10 text-center shadow-soft">
+      <div className="rounded-xl border border-line bg-white px-6 py-10 text-center">
         <p className="text-[15px] font-semibold text-ink">Could not load your profile</p>
         <p className="mt-1 text-[13px] text-subtle">{error}</p>
         <Link href="/student/login" className={`${ctaClass} mt-4`}>Log in again</Link>
       </div>
     ) : (
-      <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="h-40 animate-pulse rounded-2xl bg-ink/[0.05]" />)}</div>
+      <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="h-40 animate-pulse rounded-xl bg-ink/[0.05]" />)}</div>
     );
   }
 
@@ -217,10 +217,10 @@ export default function ProfilePage() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-4">
-          <section className="flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-white p-5 shadow-soft">
+          <section className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-white p-5">
             <span className="relative">
               <span className="grid size-16 place-items-center rounded-full bg-gradient-to-br from-rise to-[#13865c] text-[20px] font-semibold text-white">{initials}</span>
-              {profile.openToWork && <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white px-1.5 text-[9.5px] font-bold uppercase tracking-wide text-[#13865c] shadow-soft ring-1 ring-rise/30">Open to work</span>}
+              {profile.openToWork && <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white px-1.5 text-[9.5px] font-bold uppercase tracking-wide text-[#13865c] ring-1 ring-rise/30">Open to work</span>}
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[19px] font-semibold text-ink">{profile.name || "Your name"}</p>
@@ -295,7 +295,7 @@ export default function ProfilePage() {
             {profile.skills.length > 0 ? (
               <ul className="flex flex-wrap gap-2">
                 {profile.skills.map((s) => (
-                  <li key={s} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-rise/30 bg-rise-soft/50 pl-3 pr-1 text-[12.5px] font-medium text-ink">
+                  <li key={s} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-rise/30 bg-rise-soft/50 pl-3 pr-1 text-[12.5px] font-medium text-ink">
                     {s}
                     <select aria-label={`${s} level`} className="rounded-full bg-white px-1.5 py-0.5 text-[11px] text-subtle outline-none ring-1 ring-line" value={(profile.skillLevels || {})[s] || "Working"} onChange={(e) => set({ skillLevels: { ...(profile.skillLevels || {}), [s]: e.target.value } })}>
                       {LEVELS.map((level) => <option key={level}>{level}</option>)}
@@ -340,9 +340,9 @@ export default function ProfilePage() {
               <Field label="Portfolio" optional error={err("portfolio")} className="sm:col-span-2"><input {...bind("portfolio")} value={profile.portfolio} placeholder="https://" onChange={(e) => set({ portfolio: e.target.value })} /></Field>
             </div>
             <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-cream-2/40 px-3 py-2.5">
-              <AgentAvatar agent="proof" size="sm" />
+              <AgentAvatar agent="proof" size="sm" mood={working === "proof" ? "working" : profile.proof ? "active" : "idle"} />
               <p className="min-w-0 flex-1 text-[13px] text-ink-2">{profile.proof ? <><b className="font-semibold text-ink">Proof: </b>{profile.proof.note}</> : "Proof can read your public GitHub and mark skills as verified."}</p>
-              <button type="button" disabled={working === "proof" || !profile.github} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-white px-3 text-[12.5px] font-medium text-ink shadow-soft transition hover:border-rise/40 disabled:opacity-50" onClick={() => void task("proof", async () => { setProfile(await runProof()); toast.success("GitHub checked"); })}>
+              <button type="button" disabled={working === "proof" || !profile.github} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-[12.5px] font-medium text-ink transition hover:border-rise/40 disabled:opacity-50" onClick={() => void task("proof", async () => { setProfile(await runProof()); toast.success("GitHub checked"); })}>
                 {working === "proof" ? <Loader2 className="size-3.5 animate-spin" /> : <ShieldCheck className="size-3.5" />} Check GitHub
               </button>
             </div>
@@ -374,7 +374,7 @@ export default function ProfilePage() {
 
           <Section id="profile-cv" title="CV" hint="A Word file keeps its styles. A PDF cannot be edited in place." done={sectionDone("profile-cv")}>
             <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-line bg-cream-2/30 px-4 py-4 text-[13px] transition hover:border-rise/50">
-              <span className="grid size-9 place-items-center rounded-lg bg-white shadow-soft"><FileUp className="size-4 text-[#13865c]" /></span>
+              <span className="grid size-9 place-items-center rounded-lg bg-white"><FileUp className="size-4 text-[#13865c]" /></span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium text-ink">{working === "upload" ? "Reading your CV…" : profile.cvName || (profile.cvText ? "CV on file" : "Upload your CV")}</span>
                 <span className="block text-[12px] text-subtle">PDF or Word, up to 1 MB. Click to replace.</span>
@@ -395,7 +395,7 @@ export default function ProfilePage() {
               }} />
             </label>
             {profile.cvNote && <p className="text-[12.5px] text-subtle">{profile.cvNote}</p>}
-            <div className="overflow-hidden rounded-2xl border border-line bg-cream-2/30">
+            <div className="overflow-hidden rounded-xl border border-line bg-cream-2/30">
               <div className="flex flex-wrap items-center gap-2 border-b border-line bg-white px-4 py-2.5">
                 <span className="mr-auto text-[12.5px] text-subtle">
                   <b className="font-semibold text-ink">Resume preview</b> · same as your PDF and Word
@@ -403,7 +403,7 @@ export default function ProfilePage() {
                 <button type="button" className={ctaClass} disabled={Boolean(working) || !resume.name} onClick={() => void task("pdf", async () => { await downloadResume(resume, "pdf"); toast.success("PDF downloaded"); })}>
                   {working === "pdf" ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />} PDF
                 </button>
-                <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-4 text-[13px] font-medium text-ink shadow-soft transition hover:border-ink/20 disabled:opacity-50" disabled={Boolean(working) || !resume.name} onClick={() => void task("docx", async () => { await downloadResume(resume, "docx"); toast.success("Word file downloaded"); })}>
+                <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-4 text-[13px] font-medium text-ink transition hover:border-ink/20 disabled:opacity-50" disabled={Boolean(working) || !resume.name} onClick={() => void task("docx", async () => { await downloadResume(resume, "docx"); toast.success("Word file downloaded"); })}>
                   {working === "docx" ? <Loader2 className="size-4 animate-spin" /> : <FileText className="size-4" />} Word
                 </button>
               </div>
@@ -418,11 +418,11 @@ export default function ProfilePage() {
               </details>
             )}
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-rise-soft px-4 text-[13px] font-semibold text-[#13865c] transition hover:bg-rise/20 disabled:opacity-50" disabled={Boolean(working)} onClick={() => void task("polish", async () => { const next = await polishCv(); setProfile(next); setSaved(next); toast.success("Rise updated your CV"); })}>
+              <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-rise-soft px-4 text-[13px] font-semibold text-[#13865c] transition hover:bg-rise/20 disabled:opacity-50" disabled={Boolean(working)} onClick={() => void task("polish", async () => { const next = await polishCv(); setProfile(next); setSaved(next); toast.success("Rise updated your CV"); })}>
                 {working === "polish" ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />} Update CV with Rise
               </button>
               {profile.hasCv !== false && profile.cvName && !/\.txt$/i.test(profile.cvName) && (
-                <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-4 text-[13px] font-medium text-ink shadow-soft transition hover:border-ink/20 disabled:opacity-50" disabled={Boolean(working)} onClick={() => void task("download", async () => {
+                <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-white px-4 text-[13px] font-medium text-ink transition hover:border-ink/20 disabled:opacity-50" disabled={Boolean(working)} onClick={() => void task("download", async () => {
                   const file = await downloadCv();
                   if (!file.fileBase64) {
                     await downloadResume(resume, "pdf");
@@ -440,7 +440,7 @@ export default function ProfilePage() {
                   <FileUp className="size-4 rotate-180" /> My uploaded file
                 </button>
               )}
-              <Link href="/student/cv" className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-[#13865c] hover:underline">
+              <Link href="/student/cv" className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-[#13865c] hover:underline">
                 <RefreshCw className="size-4" /> Match CV to a job
               </Link>
             </div>
@@ -450,7 +450,7 @@ export default function ProfilePage() {
 
         <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
           <ProfileChecklist score={profile.strength.score} items={items} />
-          <nav className="hidden rounded-2xl border border-line bg-white p-2 shadow-soft lg:block" aria-label="Profile sections">
+          <nav className="hidden rounded-xl border border-line bg-white p-2 lg:block" aria-label="Profile sections">
             {SECTIONS.map(([id, label]) => (
               <a key={id} href={`#${id}`} className="flex items-center justify-between rounded-lg px-3 py-2 text-[13px] text-ink-2 transition hover:bg-cream-2/60 hover:text-ink">
                 {label}
@@ -471,7 +471,7 @@ export default function ProfilePage() {
             <span className="inline-flex items-center gap-1.5"><Check className="size-3.5 text-rise" /> All changes saved</span>
           )}
         </p>
-        <button type="button" className="inline-flex h-9 items-center rounded-full border border-line bg-white px-4 text-[13.5px] font-medium text-ink shadow-soft transition hover:border-ink/25 disabled:opacity-50" disabled={busy || !dirty} onClick={() => { if (saved) setProfile(saved); setTouched(new Set()); setAttempted(false); }}>
+        <button type="button" className="inline-flex h-9 items-center rounded-lg border border-line bg-white px-4 text-[13.5px] font-medium text-ink transition hover:border-ink/25 disabled:opacity-50" disabled={busy || !dirty} onClick={() => { if (saved) setProfile(saved); setTouched(new Set()); setAttempted(false); }}>
           Discard
         </button>
         <button type="button" className={cn(ctaClass, "min-w-[132px]")} disabled={busy} onClick={() => void save()}>

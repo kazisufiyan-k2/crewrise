@@ -123,7 +123,7 @@ function OfferFlow({ run }: { run: HireRun }) {
 
           {run.phase === "offer-drafting" && (
             <Card className="flex items-center gap-4 p-6">
-              <AgentAvatar agent="captain" size="lg" />
+              <AgentAvatar agent="captain" size="lg" mood="working" />
               <div className="flex-1 space-y-2">
                 <AgentPill agent="captain">Captain is drafting the offer letter</AgentPill>
                 <Skeleton className="h-3.5 w-3/4" />

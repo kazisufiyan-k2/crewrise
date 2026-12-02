@@ -42,6 +42,7 @@ import { STAGE_TITLE, interviewPick, liveCandidates, moveCard, openOffer, openin
 import { CompanyDialog } from "@/components/hire/company-dialog";
 import { BoardActions } from "@/components/hire/board-actions";
 import { PortfolioIcons } from "@/components/hire/links";
+import { BoardScroller } from "@/components/hire/board-scroller";
 import type { BoardColumnId } from "@/lib/types";
 import type { BoardEntry, Move } from "@/lib/hire/types";
 import type { BoardStage, Candidate } from "@/lib/types";
@@ -96,7 +97,7 @@ function CardBody({ row, dragging, showOpening }: { row: Row; dragging?: boolean
   const { c, e, last } = row;
   const badges = e.badges ?? c.badges;
   return (
-    <div className={cn("rounded-2xl border border-line bg-white p-3.5 shadow-soft transition", dragging ? "rotate-2 shadow-float ring-2 ring-brand/30" : "hover:border-ink/15 hover:shadow-float")}>
+    <div data-no-pan className={cn("rounded-2xl border border-line bg-white p-3.5 shadow-soft transition", dragging ? "rotate-2 shadow-float ring-2 ring-brand/30" : "hover:border-ink/15 hover:shadow-float")}>
       <div className="flex items-start gap-2.5">
         <PersonAvatar initials={c.initials} hue={c.hue} size={34} />
         <div className="min-w-0 flex-1">
@@ -144,6 +145,7 @@ function DraggableCard({ row, onOpen, showOpening }: { row: Row; onOpen: () => v
       className={cn("cursor-grab touch-none active:cursor-grabbing", isDragging && "opacity-30")}
       aria-label={`${row.c.name}, ${row.c.match}% match. Drag to move, click for history.`}
       data-testid={`card-${row.c.id}`}
+      data-no-pan
     >
       <CardBody row={row} showOpening={showOpening} />
     </div>
@@ -153,7 +155,7 @@ function DraggableCard({ row, onOpen, showOpening }: { row: Row; onOpen: () => v
 function Column({ col, items, onOpen, showOpening }: { col: (typeof COLUMNS)[number]; items: Row[]; onOpen: (id: string) => void; showOpening: boolean }) {
   const { setNodeRef, isOver } = useDroppable({ id: col.id });
   return (
-    <div className="flex w-[220px] shrink-0 flex-col" data-testid={`col-${col.id}`}>
+    <div className="flex w-[240px] shrink-0 flex-col" data-stage={col.id} data-testid={`col-${col.id}`}>
       <div className="mb-3 px-1">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -287,11 +289,11 @@ function Board() {
         }
       />
 
-      <div className="scrollbar-thin -mx-4 mt-6 overflow-x-auto px-4 pb-4 sm:-mx-8 sm:px-8">
+      <BoardScroller stages={COLUMNS.map((c) => ({ id: c.id, title: c.title }))}>
         {!ready ? (
           <div className="flex gap-4">
             {COLUMNS.map((c) => (
-              <div key={c.id} className="w-[260px] shrink-0 space-y-2.5 lg:flex-1">
+              <div key={c.id} data-stage={c.id} className="w-[260px] shrink-0 space-y-2.5">
                 <Skeleton className="h-5 w-24" />
                 <Skeleton className="h-32 rounded-2xl" />
                 <Skeleton className="h-32 rounded-2xl" />
@@ -314,7 +316,7 @@ function Board() {
             <DragOverlay dropAnimation={{ duration: 200, easing: "cubic-bezier(0.22,1,0.36,1)" }}>{active ? <CardBody row={active} dragging showOpening={view === "all"} /> : null}</DragOverlay>
           </DndContext>
         )}
-      </div>
+      </BoardScroller>
 
       {ready && (
         <Card className="mt-4" data-testid="move-history">

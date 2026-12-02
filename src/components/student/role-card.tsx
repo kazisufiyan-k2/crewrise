@@ -44,7 +44,7 @@ export function RoleCard({
   const employment = (role.type || "").split("·")[0]?.trim();
 
   return (
-    <article data-testid="role-card" className="group flex h-full flex-col rounded-2xl border border-line bg-white p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-rise/40 hover:shadow-float">
+    <article data-testid="role-card" className="group flex h-full flex-col rounded-xl border border-line bg-white p-5 transition hover:border-ink/25">
       <div className="flex items-start gap-3">
         <CompanyLogo name={company} />
         <div className="min-w-0 flex-1">
@@ -69,7 +69,7 @@ export function RoleCard({
             <li
               key={s.name}
               className={cn(
-                "inline-flex h-6 items-center gap-1 rounded-full px-2 text-[11.5px] font-medium",
+                "inline-flex h-6 items-center gap-1 rounded-md px-2 text-[11.5px] font-medium",
                 s.have ? "bg-rise-soft text-[#13865c]" : "border border-dashed border-line text-subtle",
               )}
             >
@@ -104,7 +104,7 @@ export function RoleCard({
           title={saved ? "Saved" : "Save"}
           onClick={onSave}
           className={cn(
-            "grid size-9 place-items-center rounded-full border transition",
+            "grid size-9 place-items-center rounded-lg border transition",
             saved ? "border-rise/40 bg-rise-soft text-[#13865c]" : "border-line bg-white text-subtle hover:border-ink/20 hover:text-ink",
             !role.posted && "ml-auto",
           )}
@@ -112,7 +112,7 @@ export function RoleCard({
           {saved ? <BookmarkCheck className="size-4" /> : <Bookmark className="size-4" />}
         </button>
         {role.applied ? (
-          <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink/5 px-4 text-[13px] font-medium text-ink-2">
+          <span className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-ink/5 px-4 text-[13px] font-medium text-ink-2">
             <Check className="size-4 text-rise" /> Applied
           </span>
         ) : (

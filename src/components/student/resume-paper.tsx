@@ -6,7 +6,7 @@ const HEAD_SECTIONS = ["experience", "projects", "education", "certifications"];
 /** A small paper preview of a resume. Lines Rise added are highlighted. */
 export function ResumePaper({ resume, className, highlight = false }: { resume: Resume; className?: string; highlight?: boolean }) {
   return (
-    <div className={cn("rounded-2xl border border-line bg-white p-6 text-[12.5px] leading-relaxed text-ink-2 shadow-soft sm:p-7", className)}>
+    <div className={cn("rounded-xl border border-line bg-white p-6 text-[12.5px] leading-relaxed text-ink-2 sm:p-7", className)}>
       {resume.name && <p className="text-center text-[18px] font-semibold tracking-tight text-ink">{resume.name}</p>}
       {resume.contact.map((c, i) => (
         <p key={i} className="text-center text-[11.5px] text-subtle">

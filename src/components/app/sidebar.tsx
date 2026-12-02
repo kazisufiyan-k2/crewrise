@@ -145,7 +145,7 @@ export function SidebarContent({
                 aria-label={`${AGENTS[id].name} · ${crewText[id]}`}
                 className={cn("flex items-center rounded-xl transition hover:bg-white", collapsed ? "justify-center py-1" : "gap-2.5 px-2 py-1.5")}
               >
-                <AgentAvatar agent={id} size="sm" />
+                <AgentAvatar agent={id} size="sm" mood={crewPulse[id] ? "working" : "idle"} />
                 {!collapsed && (
                   <>
                     <span className="min-w-0 flex-1 leading-tight">

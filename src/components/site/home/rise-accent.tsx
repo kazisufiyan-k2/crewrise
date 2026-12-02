@@ -52,12 +52,6 @@ export function RiseAccent() {
       <span className="rc-rise-glow pointer-events-none absolute bottom-1 left-1/2 h-5 w-[70%] -translate-x-1/2 rounded-[50%] bg-[#22b07d]/45 blur-md" aria-hidden />
       <div className="rc-rise-look absolute inset-0" style={tilt}>
         <Image src="/mascots/rise-working.png" alt="Rise, the career coach" fill priority sizes="156px" className="rc-rise-img object-contain object-bottom" draggable={false} />
-        {!reduce && (
-          <>
-            <span className="rc-lid rc-lid-l" aria-hidden />
-            <span className="rc-lid rc-lid-r" aria-hidden />
-          </>
-        )}
       </div>
     </div>
   );

@@ -7,7 +7,7 @@ import { AgentAvatar } from "@/components/crew/agent-avatar";
 import { AgentPill } from "@/components/crew/agent-pill";
 import { cn } from "@/lib/utils";
 
-export const studentCard = "rounded-xl border border-line bg-white shadow-soft";
+export const studentCard = "rounded-xl border border-line bg-white";
 
 /* ---------- Profile strength (Naukri-style meter) ---------- */
 
@@ -78,7 +78,7 @@ export function ProfileChecklist({
               {todo.length <= 3 && (
                 <ul className="mt-2 flex flex-wrap gap-1.5 px-2">
                   {items.filter((i) => i.done).slice(0, 8).map((i) => (
-                    <li key={i.label} className="inline-flex h-6 items-center gap-1 rounded-full bg-rise-soft/70 px-2 text-[11px] font-medium text-[#13865c]">
+                    <li key={i.label} className="inline-flex h-6 items-center gap-1 rounded-md bg-rise-soft/70 px-2 text-[11px] font-medium text-[#13865c]">
                       <CheckCircle2 className="size-3" /> {i.label.replace(/^(Add|Write|Upload|Turn on)\s+(a |an |your |at least 3 )?/i, "").replace(/^./, (c) => c.toUpperCase())}
                     </li>
                   ))}
@@ -93,7 +93,7 @@ export function ProfileChecklist({
 }
 
 export const ctaClass =
-  "inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-rise px-4 text-[13.5px] font-semibold text-white shadow-[0_6px_14px_-6px_rgba(34,176,125,0.7)] transition hover:bg-[#1c9a6c] active:translate-y-px disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-rise px-4 text-[13.5px] font-semibold text-white transition hover:bg-[#1c9a6c] active:translate-y-px disabled:pointer-events-none disabled:opacity-50";
 
 /* ---------- Rise suggestions: skill gaps tied to real roles ---------- */
 
@@ -181,7 +181,7 @@ export function RiseSuggests({
                   </p>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     {gap.links.slice(0, 1).map((l) => (
-                      <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="inline-flex h-7 items-center gap-1 rounded-full border border-line px-2.5 text-[12px] font-medium text-ink transition hover:border-rise/40 hover:text-[#13865c]">
+                      <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="inline-flex h-7 items-center gap-1 rounded-md border border-line px-2.5 text-[12px] font-medium text-ink transition hover:border-rise/40 hover:text-[#13865c]">
                         Free course: {l.title}
                       </a>
                     ))}
@@ -190,7 +190,7 @@ export function RiseSuggests({
                         type="button"
                         disabled={added}
                         onClick={() => onAdd(gap.skill)}
-                        className="inline-flex h-7 items-center gap-1 rounded-full bg-rise-soft px-2.5 text-[12px] font-semibold text-[#13865c] transition hover:bg-rise/20 disabled:opacity-60"
+                        className="inline-flex h-7 items-center gap-1 rounded-md bg-rise-soft px-2.5 text-[12px] font-semibold text-[#13865c] transition hover:bg-rise/20 disabled:opacity-60"
                       >
                         {added ? <><CheckCircle2 className="size-3.5" /> Added</> : <><Plus className="size-3.5" /> I know this</>}
                       </button>
@@ -257,7 +257,7 @@ export function EntryCard({ title, index, onRemove, children }: { title: string;
         <button
           type="button"
           onClick={onRemove}
-          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-bad/20 bg-white px-3 text-[12.5px] font-medium text-bad transition hover:border-bad/40 hover:bg-bad/5"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-bad/20 bg-white px-3 text-[12.5px] font-medium text-bad transition hover:border-bad/40 hover:bg-bad/5"
         >
           <Trash2 className="size-3.5" /> Remove
         </button>
@@ -399,7 +399,7 @@ export function Stepper({ status, dates }: { status: string; dates: Record<numbe
 
 export function AgentNote({ agent, title, text }: { agent: "proof" | "rise"; title: string; text: string }) {
   return (
-    <div className="flex items-start gap-2.5 rounded-2xl border border-line bg-white px-3 py-2.5 shadow-soft">
+    <div className="flex items-start gap-2.5 rounded-xl border border-line bg-white px-3 py-2.5">
       <AgentAvatar agent={agent} size="sm" />
       <div className="min-w-0">
         <AgentPill agent={agent} size="sm" pulse={false}>{title}</AgentPill>
