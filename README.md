@@ -177,36 +177,39 @@ The product, in one walkthrough. All people and scores in these images are label
       <sub>Public home — hire by proof, not by resume</sub>
     </td>
     <td align="center" width="50%" valign="top">
-      <img src="docs/screenshots/hr-hiring-workspace.png" alt="Hiring workspace" /><br />
-      <sub>Hiring workspace — the crew plans, sources, and drafts</sub>
+      <img src="docs/screenshots/hr-home.png" alt="HR home — Who do you want to hire today?" /><br />
+      <sub>HR home — describe the role, Captain plans it</sub>
     </td>
   </tr>
   <tr>
+    <td align="center" width="50%" valign="top">
+      <img src="docs/screenshots/hr-hiring-workspace.png" alt="Hiring workspace" /><br />
+      <sub>Hiring workspace — the crew plans, sources, and drafts</sub>
+    </td>
     <td align="center" width="50%" valign="top">
       <img src="docs/screenshots/hr-work-test.png" alt="Work test" /><br />
       <sub>Work test — Scout writes the task, Proof grades it blind</sub>
     </td>
+  </tr>
+  <tr>
     <td align="center" width="50%" valign="top">
       <img src="docs/screenshots/board.png" alt="Hiring Board with eight stages" /><br />
       <sub>Hiring Board — eight stages, Sourced to Joined</sub>
     </td>
-  </tr>
-  <tr>
     <td align="center" width="50%" valign="top">
       <img src="docs/screenshots/office.png" alt="AI Office" /><br />
       <sub>AI Office — watch the crew think</sub>
     </td>
+  </tr>
+  <tr>
     <td align="center" width="50%" valign="top">
       <img src="docs/screenshots/student-match.png" alt="CV and Match" /><br />
       <sub>CV &amp; Match — gap list and confirmed skills only</sub>
     </td>
-  </tr>
-  <tr>
     <td align="center" width="50%" valign="top">
       <img src="docs/screenshots/student-better-resume.png" alt="Better resume from confirmed skills" /><br />
       <sub>Better resume — only skills marked “I have this”</sub>
     </td>
-    <td></td>
   </tr>
 </table>
 
