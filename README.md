@@ -24,21 +24,11 @@
   Built by <strong>team terise</strong> in Surat, Gujarat, for <a href="https://hackathon.homingo.co.in/">Homingo Hackathon Edition 01</a>, Agents track.
 </p>
 
-<p align="center">
-  <a href="#live-demo"><img alt="Live demo" src="https://img.shields.io/badge/●_Live_demo-TODO_add_URL-8f84ff?style=for-the-badge" /></a>
-  &nbsp;
-  <a href="#demo-video"><img alt="Demo video" src="https://img.shields.io/badge/▶_Demo_video-TODO_add_URL-22b07d?style=for-the-badge" /></a>
-</p>
+<p align="center"><strong>Live demo:</strong> TODO — paste the public Vercel URL here.</p>
+
+<p align="center"><strong>Demo video:</strong> TODO — paste the YouTube, Loom, or Google Drive link here (link sharing on).</p>
 
 No account is required. Open the product and use **Try demo as HR** or **Try demo as student**. Real email, Google and personal accounts come in Phase 2.
-
-<a id="live-demo"></a>
-<a id="demo-video"></a>
-
-| | |
-| --- | --- |
-| **Live demo** | TODO — paste the public demo URL here before submission. |
-| **Demo video** | TODO — paste the YouTube, Loom, or Google Drive link here before submission (link sharing on). |
 
 ---
 
@@ -178,15 +168,23 @@ The public site already tells this student story in the **For students** section
 
 ## Screenshots
 
-Fresh shots of the product, cropped to the same frame. All people and scores in these images are labelled demo data.
-
-**For HR**
+The product, in one walkthrough. All people and scores in these images are labelled demo data.
 
 <table>
   <tr>
     <td align="center" width="50%" valign="top">
-      <img src="docs/screenshots/hiring-home.png" alt="Hiring home — start a hire in plain language" /><br />
-      <sub>Hiring home — start a hire in plain language</sub>
+      <img src="docs/screenshots/home.png" alt="Public home" /><br />
+      <sub>Public home — hire by proof, not by resume</sub>
+    </td>
+    <td align="center" width="50%" valign="top">
+      <img src="docs/screenshots/hr-hiring-workspace.png" alt="Hiring workspace" /><br />
+      <sub>Hiring workspace — the crew plans, sources, and drafts</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%" valign="top">
+      <img src="docs/screenshots/hr-work-test.png" alt="Work test" /><br />
+      <sub>Work test — Scout writes the task, Proof grades it blind</sub>
     </td>
     <td align="center" width="50%" valign="top">
       <img src="docs/screenshots/board.png" alt="Hiring Board with eight stages" /><br />
@@ -195,54 +193,45 @@ Fresh shots of the product, cropped to the same frame. All people and scores in 
   </tr>
   <tr>
     <td align="center" width="50%" valign="top">
-      <img src="docs/screenshots/candidate.png" alt="Candidate profile and claim check" /><br />
-      <sub>Candidate — claim check with sources</sub>
+      <img src="docs/screenshots/office.png" alt="AI Office" /><br />
+      <sub>AI Office — watch the crew think</sub>
     </td>
-    <td align="center" width="50%" valign="top">
-      <img src="docs/screenshots/workspace.png" alt="Hiring workspace and crew thread" /><br />
-      <sub>Hiring workspace — the crew at work</sub>
-    </td>
-  </tr>
-</table>
-
-**For students**
-
-<table>
-  <tr>
     <td align="center" width="50%" valign="top">
       <img src="docs/screenshots/student-match.png" alt="CV and Match" /><br />
-      <sub>CV &amp; Match — gap list and learn path</sub>
+      <sub>CV &amp; Match — gap list and confirmed skills only</sub>
     </td>
+  </tr>
+  <tr>
     <td align="center" width="50%" valign="top">
-      <img src="docs/screenshots/student-rewrite.png" alt="Resume rewrite from confirmed skills" /><br />
-      <sub>Resume rewrite — only skills marked “I have this”</sub>
+      <img src="docs/screenshots/student-better-resume.png" alt="Better resume from confirmed skills" /><br />
+      <sub>Better resume — only skills marked “I have this”</sub>
     </td>
+    <td></td>
   </tr>
 </table>
 
+> Screenshots are trimmed to the main view. Some pages scroll or have sticky bars, so the full flow is best seen in the live demo and demo video.
+
 <details>
-<summary>More screenshots — public site, demo entry, AI Office, students page</summary>
+<summary>More screenshots — demo entry, hiring home, students page</summary>
 
 <table>
   <tr>
-    <td align="center" width="50%" valign="top">
-      <img src="docs/screenshots/home.png" alt="Public home" /><br />
-      <sub>Public home</sub>
-    </td>
     <td align="center" width="50%" valign="top">
       <img src="docs/screenshots/login.png" alt="One-click demo entry" /><br />
       <sub>Demo entry — Try demo as HR or student</sub>
     </td>
+    <td align="center" width="50%" valign="top">
+      <img src="docs/screenshots/hiring-home.png" alt="Hiring home — start a hire in plain language" /><br />
+      <sub>Hiring home — start a hire in plain language</sub>
+    </td>
   </tr>
   <tr>
     <td align="center" width="50%" valign="top">
-      <img src="docs/screenshots/office.png" alt="AI Office" /><br />
-      <sub>AI Office</sub>
-    </td>
-    <td align="center" width="50%" valign="top">
       <img src="docs/screenshots/students-page.png" alt="For students page" /><br />
-      <sub>Students</sub>
+      <sub>Students — the public student story</sub>
     </td>
+    <td></td>
   </tr>
 </table>
 

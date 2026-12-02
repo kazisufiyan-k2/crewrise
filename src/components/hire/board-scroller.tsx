@@ -17,13 +17,13 @@ export function BoardScroller({ children, stages }: { children: ReactNode; stage
     const el = ref.current;
     if (!el) return;
     const max = el.scrollWidth - el.clientWidth;
-    setCanL(el.scrollLeft > 8);
-    setCanR(max - el.scrollLeft > 8);
+    setCanL(el.scrollLeft > 1);
+    setCanR(max - el.scrollLeft > 1);
     const mid = el.scrollLeft + el.clientWidth / 3;
     for (const stage of stages) {
       const node = el.querySelector<HTMLElement>(`[data-stage="${stage.id}"]`);
       if (!node) continue;
-      const left = node.offsetLeft - el.offsetLeft;
+      const left = node.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft;
       if (left <= mid && left + node.offsetWidth > el.scrollLeft + 24) {
         setActive(stage.id);
         break;
@@ -55,7 +55,10 @@ export function BoardScroller({ children, stages }: { children: ReactNode; stage
   const jumpTo = (id: string) => {
     const el = ref.current;
     const node = el?.querySelector<HTMLElement>(`[data-stage="${id}"]`);
-    node?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    if (!el || !node) return;
+    const pad = 32;
+    const left = node.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft - pad;
+    el.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
   };
 
   return (
@@ -100,12 +103,24 @@ export function BoardScroller({ children, stages }: { children: ReactNode; stage
           </button>
         ))}
       </div>
-      <div className="relative">
-        {canL && <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-[#f6f3ee] to-transparent" aria-hidden />}
-        {canR && <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-[#f6f3ee] to-transparent" aria-hidden />}
+      <div className="relative -mx-4 sm:-mx-8">
+        {canL && (
+          <div
+            className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-background to-transparent"
+            data-testid="board-fade-left"
+            aria-hidden
+          />
+        )}
+        {canR && (
+          <div
+            className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-background to-transparent"
+            data-testid="board-fade-right"
+            aria-hidden
+          />
+        )}
         <div
           ref={ref}
-          className="scrollbar-thin -mx-4 overflow-x-auto px-4 pb-4 sm:-mx-8 sm:px-8"
+          className="scrollbar-thin overflow-x-auto px-4 pb-4 sm:px-8"
           onWheel={(e) => {
             if (e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
               e.currentTarget.scrollLeft += e.deltaY;
