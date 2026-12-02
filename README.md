@@ -1,222 +1,267 @@
-<div align="center">
-
 # RiseCrew
 
-### Hire by proof, not by resume.
+**Hire by proof, not by resume.**
 
-An AI hiring crew for small businesses. Four agents find, test and verify candidates. The owner approves every big step.
+An AI hiring crew for small businesses in India, and a career coach for students who have real skills but get filtered out. Captain plans, Scout finds people, Proof checks claims, Rise coaches students. A human approves every message before it goes out.
 
-Built by **team terise** (Surat) for **Homingo Hack Days 2026 · Agents track**.
+Built by **team terise** (Kazi Sufiyan) in Surat, Gujarat, for **Homingo Hackathon Edition 01**, Agents track.
 
-</div>
+**Live demo:** _TODO — paste the public demo URL here before submission._
+
+**Demo video:** _TODO — paste the YouTube, Loom, or Google Drive link here before submission (link sharing on)._
+
+No account is required. Open **Try demo as HR** or **Try demo as student**. Real email, Google and personal accounts are planned for Phase 2.
 
 ---
 
-## The problem
+## For judges
 
-Small businesses get resumes full of claims nobody can check. There is no HR team, so owners hire on gut feel. Skilled students from tier 3 towns get filtered out by college names and keywords.
+This repository is our submission for the Agents track. The sections below map to the published criteria on [Homingo Edition 01](https://hackathon.homingo.co.in/hackathons/edition-01) and the Agents focus on the [Tracks](https://hackathon.homingo.co.in/tracks) page (task success, planning and tool use, safety: limits, confirmations and fallbacks).
 
-## What RiseCrew does
+| Criterion | Where to look |
+| --- | --- |
+| Problem fit & impact | [The problem](#the-problem-both-sides), [Why we built this](#why-we-built-this) |
+| Technical depth | [How the crew works](#how-the-crew-works), [Architecture](#architecture), [Partner tools](#how-sponsor-tools-are-used) |
+| Reliability & evaluation | [How we measure it](#how-we-measure-it-reliability--evaluation), tests under `backend/tests/` |
+| Product & experience | [What you can do today](#what-you-can-do-today), [Demo vs live](#demo-vs-live), screenshots below |
+| Demo & communication | Video link at the top, [demo script](docs/DEMO_SCRIPT.md), this README |
 
-You describe a hire in plain words — an AI engineer, a designer, a marketer, an accountant, or any other role. A crew of AI agents plans it, finds people, writes a work test for that role, checks every resume claim against public evidence, grades the work blind, and stops for your approval before anything important happens.
+Agents-track safety is built in: the graph **interrupts for human approval** before a plan or a work test goes out, tool and model failures **fall back** to labelled demo or a deterministic offline plan, and the UI does not break when a key is missing.
 
-## Meet the crew
+---
 
-| Agent | Role | What it does | Tools |
-| --- | --- | --- | --- |
-| **Captain** | Manager Agent | Turns your request into a plan, assigns work to the crew, asks you to approve every big step | LangGraph, Gemini |
-| **Scout** | Recruiter Agent | Builds the skills checklist, finds candidates from resumes and Crustdata, writes screening questions and work tests | Crustdata, Gemini |
-| **Proof** | Verifier Agent | Checks portfolios and public work with Olostep, flags unclear or false claims, gives a blind fair score, grades work tests | Olostep, Gemini |
-| **Rise** | Career Coach Agent | For students: resume vs job match %, missing skills, better resume lines and a learning plan | Gemini |
+## The problem, both sides
+
+**Hiring teams and small companies.** A clinic, a textile trader or a five-person startup does not have an HR desk. They drown in resumes, cannot tell a real project from a keyword list, and spend days (and often a recruiter fee) on people who cannot do the work. Claims on a CV are almost never checked against a public repo, a portfolio or a live work test.
+
+**Students, especially from ordinary or tier-3 colleges.** Many have taught themselves for real — open source, internet courses, shipped side projects — and still get dropped by keyword filters and college-name bias. They rarely hear what was missing. A rejected application is a closed door, not feedback.
+
+Both sides lose. Companies hire on gut feel. Capable students never get a fair look.
+
+## Why we built this
+
+Team terise is based in Surat. We have seen hiring from both sides: owners who have to trust a PDF, and students from regular colleges who built skill on their own and still could not get past the first filter. RiseCrew is the product we wanted then — a crew that looks at proof of work, explains the gaps, and keeps a human in charge.
+
+## The solution
+
+Four named agents share one hiring graph and one student path.
+
+| Agent | Role |
+| --- | --- |
+| **Captain** | Turns a one-line request into a plan, pauses for approval, drafts the offer. Nothing is sent without the owner. |
+| **Scout** | Builds a skills checklist, searches for people (Crustdata when a key is set), writes screening questions and a live work test. |
+| **Proof** | Checks claims against public evidence (Olostep search and scrape), grades work tests blind, and never presents a guess as a verified fact. |
+| **Rise** | Coaches the student: CV & Match, a missing-skill list, a rewrite of skills the student confirmed, and an opt-in talent pool. |
+
+### Hiring (HR)
+
+- Start a hire in plain language. Captain proposes a plan. You approve or edit it.
+- **Live work test**, not just a CV screen. Proof grades the submission.
+- **Claim check** against public pages and repos, with sources. Empty or unknown stays empty — we do not invent GitHub, phone or evidence.
+- **Blind fair score** so the work can be judged before the name leads the decision.
+- **Hiring Board** with eight stages: Sourced, Test sent, Submitted, AI reviewed, Technical, HR, Offer, Joined.
+- Human approval before any outreach or work-test email. If Resend is unset, the email stays an in-app preview and the submit link still works.
+
+### Students (CV & Match)
+
+- Paste a resume and a job post. Rise shows the match, the missing skills, and a learn list.
+- Rewrite uses only skills the student marked as “I have this”. It does not invent experience.
+- Opt-in talent pool and a career profile. In this hackathon build, **Try demo as student** opens Aarav Shah’s seeded profile. Personal accounts come in Phase 2.
+
+The public site already tells this student story in the **For students** section, without cluttering the HR hero.
+
+---
+
+## How the crew works
+
+Captain, Scout, Proof and Rise are not four chatbots. They are roles on one LangGraph graph (`backend/app/agents/graph.py`) with a tool registry (`backend/app/agents/tools.py`) and human-in-the-loop interrupts. The Next.js app talks to FastAPI over REST; the AI Office and hiring workspace listen to an **SSE** stream (`backend/app/events.py`, `/events/stream`) so you can watch the crew think without polling.
+
+Every model call goes through `complete_json` in `backend/app/llm/client.py`. The chain is configurable:
+
+1. **Gemini** (free-tier models, short retry on 503/429, then `gemini-2.5-flash` / `gemini-2.0-flash`)
+2. **Groq**
+3. **Ollama** (local, when `OLLAMA_BASE_URL` is set)
+4. A **deterministic offline** planner that still returns a valid plan, checklist, questions, grade or rewrite
+
+Set `LLM_PROVIDER_ORDER=ollama` to run the agents fully locally. Cloud providers are then skipped even if their keys exist, so candidate text stays on your machine. Cost is zero. If Ollama is down, the offline fallback still keeps the product usable.
+
+## Architecture
+
+```mermaid
+flowchart TD
+  Owner[Owner or student / Next.js] -->|REST + SSE| API[FastAPI]
+  API --> Graph[LangGraph hiring graph]
+  Graph --> Captain[Captain]
+  Graph --> Scout[Scout]
+  Graph --> Proof[Proof]
+  API --> Rise[Rise student endpoints]
+  Captain --> LLM[complete_json]
+  Scout --> LLM
+  Proof --> LLM
+  Rise --> LLM
+  LLM --> Gemini[Gemini flash]
+  LLM --> Groq[Groq]
+  LLM --> Ollama[Ollama local]
+  LLM --> Offline[Deterministic offline]
+  Scout --> Crustdata[Crustdata people search]
+  Proof --> Olostep[Olostep search + scrape]
+  Graph -->|interrupt / resume| Owner
+  API --> DB[(Supabase Postgres or SQLite)]
+  API --> Mail[Resend or in-app preview]
+  API --> GitHub[Public GitHub API]
+  Graph --> Events[Event bus]
+  Events -->|SSE /events/stream| Office[AI Office + workspace]
+```
+
+## How sponsor tools are used
+
+These are real adapters with labelled fallbacks. If a key is missing or the vendor errors, the UI shows **demo** data and says so. We never relabel a fallback as a live check.
+
+**Crustdata** — Scout’s people search. `backend/app/integrations/crustdata.py` posts to `https://api.crustdata.com/person/search`. The tool `crustdata.search_people` is registered in `backend/app/agents/tools.py` and called from the hiring graph when Scout sources a role. Mapped fields include name, city, years, GitHub, LinkedIn, email and phone when the API returns them. Empty fields stay empty.
+
+**Olostep** — Proof’s evidence. `backend/app/integrations/olostep.py` calls `POST https://api.olostep.com/v1/searches` and `POST https://api.olostep.com/v1/scrapes`. Tools `olostep.search_web` and `olostep.scrape_url` run when Proof checks a claim or a portfolio URL. The result is attached as evidence with a source URL, or marked demo if the key is absent.
+
+**Gemini and Groq** — default cloud path for every agent JSON task (plans, checklists, claim judgements, grades, CV rewrites).
+
+**Ollama** — the same tasks, on your laptop, via `POST {OLLAMA_BASE_URL}/api/chat`. See [Run fully local with Ollama](#run-fully-local-with-ollama).
+
+**Resend** — optional work-test email. Empty `RESEND_API_KEY` keeps an in-app preview.
+
+**Supabase** — optional persistence. Unset means a local SQLite file.
+
+---
+
+## How we measure it (Reliability & evaluation)
+
+We do not invent success rates. What we can show:
+
+- A **pytest suite** in `backend/tests/` (integrations, graph, student portal, LLM fallbacks including Gemini retry and Ollama order). Run `pytest` from `backend/`.
+- **Provider failover** is tested: Gemini 503 retries and falls back to a free model; a down Ollama falls through to offline; `LLM_PROVIDER_ORDER=ollama` never calls Gemini or Groq, even when those keys are set.
+- **Safety:** LangGraph interrupts for plan and work-test approval. Outreach is not sent on its own. Student rewrites cannot add unconfirmed skills.
+- **Graceful failure:** missing keys, vendor errors and a down model leave the app usable with labelled demo or offline output. The frontend demo mode (`NEXT_PUBLIC_API_URL` empty) runs the full HR and student tours on mock data, with no secrets.
+
+The Homingo prep kit suggests a 10-task eval list in the README. The cases we actually exercise in tests and in the demo path include: plan a hire from a one-line prompt; source people with and without Crustdata; check a claim with and without Olostep; grade a work-test submission; rewrite a resume using only confirmed skills; recover when Gemini returns 503; run private mode so cloud LLMs are not called; keep the UI up when the API is offline.
+
+---
+
+## What you can do today
+
+This is **Phase 1**, the hackathon build.
+
+- Public marketing site, including a scaled Hiring Board mockup of the real in-app UI.
+- One-click **Try demo as HR** and **Try demo as student**. No broken signup or Google buttons.
+- Hiring workspace, live work test, claim checks, hiring board, openings, AI Office.
+- Student CV & Match, profile, applications, notifications.
+- Demo mode (frontend only) and live mode (Next.js + FastAPI).
+
+**Phase 2 and after**
+
+- Real authentication: email signup, Google sign-in and personal accounts.
+- A fuller candidate portal and ATS-style reporting.
+- More agents and deeper eval harnesses.
+- Production rate limits and abuse controls on a public live API.
+
+---
 
 ## Screenshots
 
-> Labelled demo openings span several fields (AI engineer, frontend, design, marketing, accounts) for the sample company **Demo Co.** All names and data are fictional.
+Fresh shots of the product. All people and scores in these images are labelled demo data.
 
-| Website home | Meet the crew and the problem |
+| | |
 | --- | --- |
-| ![Home](docs/screenshots/home.png) | ![Problem](docs/screenshots/problem.png) |
-| **Hiring workspace** | **Hiring Board** |
-| ![Workspace](docs/screenshots/workspace.png) | ![Board](docs/screenshots/board.png) |
-| **Candidate profile** | **AI Office** |
-| ![Candidate](docs/screenshots/candidate.png) | ![Office](docs/screenshots/office.png) |
-| **Student: match and choices** | **Student: before and after** |
-| ![Student match](docs/screenshots/student-match.png) | ![Student rewrite](docs/screenshots/student-rewrite.png) |
-| **For Students page** | **Work test grading** |
-| ![For students](docs/screenshots/students-page.png) | ![Work test](docs/screenshots/work-test.png) |
+| Public home | ![Home](docs/screenshots/home.png) |
+| Hiring Board | ![Hiring Board](docs/screenshots/board.png) |
+| Hiring workspace | ![Workspace](docs/screenshots/workspace.png) |
+| Candidate | ![Candidate](docs/screenshots/candidate.png) |
+| Hiring home | ![Hiring home](docs/screenshots/hiring-home.png) |
+| Demo entry | ![Login](docs/screenshots/login.png) |
+| AI Office | ![AI Office](docs/screenshots/office.png) |
+| CV & Match | ![CV and Match](docs/screenshots/student-match.png) |
+| Resume rewrite | ![Rewrite](docs/screenshots/student-rewrite.png) |
+| Students | ![Students](docs/screenshots/students-page.png) |
 
-_Demo video link: add here before submission._
-
-## Student flow (Rise)
-
-Open **Student** in the app (or `/app/student`). PDF and DOCX are read in the browser. With the backend connected, Rise can use Gemini for match and rewrite; without it, the local rule-based engine stays on the device.
-
-1. **Add your resume and a job post.** Upload a PDF or DOCX (read with `pdfjs-dist` and `mammoth`) or paste the text. **Try sample** fills both boxes.
-2. **See the match.** Rise reads the job post, finds the skills it asks for using a built in skills dictionary (accounts, office tools, tech, business, languages, soft skills) and checks each one on the resume. Each skill is **Matched** (green), **Unclear** (yellow, only mentioned weakly or only a related skill is there) or **Missing** (red). Must have skills count fully, good to have skills count half, unclear counts 40 percent.
-3. **You decide.** For each yellow or red skill choose **I have this, add it** (with an optional one line about where you used it) or **I want to learn this**. Rise adds only what you confirm.
-4. **Better resume.** Rise builds the After resume side by side with the Before. Added skills go to Skills, and your one line becomes a clean bullet in Experience or Projects. Added lines are highlighted. The new match % counts up.
-5. **Download.** **Download PDF** makes a clean one page resume with `jsPDF`. **Download Word** makes a `.docx` with the `docx` package. Skills you want to learn become a simple weekly **Learning plan**.
-
-Code lives in `src/lib/student` (`skills.ts`, `resume.ts`, `analyze.ts`, `rewrite.ts`, `learn.ts`, `parse-file.ts`, `export-pdf.ts`, `export-docx.ts`, `samples.ts`) and the page is `src/app/app/student/page.tsx`. It is rule based on purpose: every result has a plain reason and nothing is invented. A Gemini powered version can replace `analyze` and `rewrite` later.
-
-## Features
-
-**Website**
-- Animated hero with the four crew mascots and a mini preview of the real Hiring Board, plus a joined facts strip (no fake numbers)
-- Scroll story: problem (with a before and after table), meet the crew (status pills), how it works, product preview, safety, a visual student flow, powered by, FAQ, Hack Days note
-- Pages: Home, How it works, For Students, About us (rules, mission, team), Log in
-- Rich footer with Product, For Students, Company and Resources
-
-**App** (open with **Try demo**, no login needed)
-- **Home**: chat style prompt to describe a hire, suggestion cards, recent runs
-- **Openings**: open positions as 3D folder cards, create opening dialog
-- **Hiring workspace**: agent chat on the left with live thinking states, work panel on the right (Skills checklist, Candidates, Screening questions, Activity log) and a sticky **Owner approval needed** bar with Approve, Edit and Reject
-- **Work test**: your rough notes become a clear task (Goal, Steps, Deliverable, Time, Rubric), then Proof grades a submission with a match % ring, checks and reasons
-- **Hiring Board**: drag and drop board with columns Sourced, Test sent, Submitted, AI reviewed, Technical round, HR round, Offer, Joined. Cards show GitHub, LinkedIn and CV icons, plus "Reminder sent 7:10 PM" or "Overdue". Schedule, pass/fail, AI review and the offer live here
-- **Candidate profile**: claim check table (verified, unclear, false), portfolio evidence **Checked with Olostep**, separate GitHub, LinkedIn and CV links (LinkedIn uses the Crustdata URL when that search returned one), a contact box for email and WhatsApp, blind fair score with a blind view toggle, work test result, timeline. WhatsApp is a `wa.me` link only. LinkedIn is a profile link only
-- **Work test**: Back and Next on the steps. Send prepares an email with the task, a 2 day deadline and a public submit link. With `RESEND_API_KEY` the API sends it through Resend's free tier. Without that key, an in-app email preview is shown and the link still works
-- **Candidate submit page** (`/submit/<token>`): not the admin app. The candidate pastes a GitHub repo and uploads a PDF or Word write-up. HR gets an in-app notification
-- **AI review**: after submit, Proof reads the public GitHub repo (README, tree, a few key files) and the write-up, then reports what is right, what is missing, code issues, a score and 10 interview questions. The same shape comes back from the offline fallback
-- **Rounds**: Technical and HR. Schedule asks for date, time and a Meet link, and prepares an email. HR marks pass or fail with a note. There is no jump straight to an offer
-- **What next**: a small popup after each step, for example "Keval passed the test, schedule the Technical round"
-- **Company**: name, logo, address and HR name, saved once and used in emails and the offer letter
-- **Close**: Captain's summary (rank, test score, round notes, recommendation), then Send offer, then Confirm joined
-- **AI Office**: live view of the four agents at their desks, live activity feed, daily safety limits, and an agent vs manual score card (clearly marked Sample)
-- **Student (Rise)**: the full flow described above, with PDF and Word download
-- Chat and activity times are in IST (Asia/Kolkata), for example "9:51 PM"
-- Screening questions each have a one-line "Why we ask this"
-- One line description under every page title, a first visit 3 step guide on Home, tooltips on icon buttons, status pills instead of spinners, Cmd/Ctrl + K command palette, skeletons only for real loading, empty states, toasts, page transitions
-- Warm cream theme: cream base (#FBF8F3) with white cards, warm neutral borders, ink text and one deep indigo accent. The home page has one dark band (the problem section) for contrast. Agent colors are used only as soft tints for agents
-- The app sidebar collapses to an icon rail (Ctrl or Cmd+B). The state is saved. On a phone it slides in from the left
-
-**Safety by design**
-- Every big step needs owner approval through a confirmation dialog
-- Every AI score or flag has a **Why?** button with reasons
-- Blind fair scoring hides name, photo and college
-- Daily limits on tests, page reads, searches and messages
-- Full activity log with agent, tool and time
+---
 
 ## Tech stack
 
-- **Frontend**: Next.js 16 (App Router) + TypeScript + Tailwind CSS v4
-- **UI**: shadcn/ui components (generated locally into `src/components/ui`), lucide-react icons, Geist and Instrument Serif fonts
-- **Motion**: framer-motion (scroll story, mascot emotions, transitions)
-- **Interactions**: @dnd-kit (Hiring Board), cmdk (command palette), sonner (toasts)
-- **Student flow**: pdfjs-dist (PDF text), mammoth (DOCX text), jsPDF (PDF file), docx (Word file)
-- **Backend**: Python FastAPI + LangGraph (this repo, `backend/`). Gemini with Groq fallback and a deterministic offline mode, Crustdata people search, Olostep scrape/search, optional Resend email, a reminder check, Supabase or local SQLite
+- **Frontend:** Next.js, TypeScript, Tailwind CSS
+- **Backend:** FastAPI, LangGraph, SQLite or optional Supabase
+- **Models:** Gemini → Groq → Ollama → offline, order set by `LLM_PROVIDER_ORDER`
+- **Data and evidence:** Crustdata, Olostep, public GitHub API
+- **Email:** Resend, or an in-app preview
+- **Live updates:** Server-Sent Events
 
-## Setup
+## Run it locally
 
-Requirements: Node.js 20 or newer.
+You need Node.js 20+ and, for the API, Python 3.11+.
+
+**Frontend (demo mode, no keys, enough for a judge walkthrough)**
 
 ```bash
 npm install
+cp .env.example .env.local
+# Leave NEXT_PUBLIC_API_URL empty
 npm run dev
 ```
 
-Open http://localhost:3000. Click **Try demo** to enter the app.
+Open [http://localhost:3000](http://localhost:3000). Use **Try demo as HR** or **Try demo as student**.
 
-> After pulling v2, run `npm install` again. v2 adds `pdfjs-dist`, `mammoth`, `jspdf` and `docx`.
-
-> **Turbopack and Tailwind note.** `next.config.ts` has a `turbopack.rules["*.css"]` entry that runs `@tailwindcss/turbopack`. Keep it. Without it, `next build` fails with `Can't resolve 'tw-animate-css'`.
-
-Other scripts:
+**Backend (live mode)**
 
 ```bash
-npm run build   # production build
-npm run start   # run the production build
-npm run lint    # lint
-```
-
-Optional: copy `.env.example` to `.env.local`. Leave `NEXT_PUBLIC_API_URL` empty to use the frontend mock data (demo mode). The only frontend variable name is `NEXT_PUBLIC_API_URL`.
-
-## Backend
-
-The API lives in `backend/`. It is a real working flow, not a fake script: Captain infers the role family, seniority and location from any one-line request, then pauses for your approval. Scout builds a checklist and searches for people with a role-specific query. Proof checks claims against the evidence sources for that field. You approve again before a work test is sent. If a vendor key is missing, that step uses a **labelled demo** result (`source: "demo"`) so the app never crashes. With keys, the same adapters call Gemini, Groq, Crustdata and Olostep for real (`source: "live"`).
-
-PowerShell, from the `backend` folder (Python 3.11+):
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-copy .env.example .env
-python -m uvicorn app.main:app --reload --port 8000
-```
-
-Then set `NEXT_PUBLIC_API_URL` in `.env.local` to the API origin and restart `npm run dev`. Email, reminders and the public submit link use `RESEND_API_KEY`, `RESEND_FROM` and `APP_BASE_URL` on the API (names only; leave the key empty to preview mail in the app).
-
-Full setup, architecture, live vs demo, deploy (Render free / Hugging Face Space) and the exact list of free keys are in [backend/README.md](backend/README.md).
-
-```powershell
-# backend tests (offline, no keys needed)
 cd backend
-.\.venv\Scripts\Activate.ps1
-pytest -q
+python -m venv .venv
+# Windows: .\.venv\Scripts\Activate.ps1
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+# Optional: add keys. The API starts with empty keys.
+uvicorn app.main:app --reload --port 8000
 ```
 
+In `.env.local` set `NEXT_PUBLIC_API_URL=http://localhost:8000` and restart the Next.js app. `FRONTEND_ORIGIN` on the API should include `http://localhost:3000`.
 
-## Folder structure
+Health: [http://localhost:8000/health](http://localhost:8000/health). OpenAPI: [http://localhost:8000/docs](http://localhost:8000/docs).
 
-```
-src/
-  app/
-    (site)/            public website: /, /how-it-works, /students, /about
-    login/             log in page (Google button is UI only for now)
-    app/               the product, demo mode, no login needed
-      page.tsx         Home (chat box)
-      openings/        Openings
-      workspace/[id]/  Hiring workspace
-      work-test/       Work test
-      board/           Hiring Board (stages, rounds, review, offer actions)
-      candidates/[id]/ Candidate profile
-      office/          AI Office
-    submit/[token]/    Public candidate submit page (no admin chrome)
-      student/         Student (Rise): resume match, rewrite, PDF and Word
-  components/
-    ui/                shadcn/ui components
-    crew/              mascots and agent avatars
-    common/            Why? popover, match ring, tooltip, confirm dialog, badges
-    student/           resume paper preview
-    site/              website sections
-    app/               sidebar, top bar, command palette
-  lib/
-    api.ts             typed API client. Mock data unless NEXT_PUBLIC_API_URL is set
-    mock/              all demo data in one place
-    student/           Rise engine: skills dictionary, resume parser, match, rewrite, PDF, Word
-    agents.ts          crew definitions
-    types.ts           shared types
-public/mascots/        crew mascot art
-backend/               FastAPI + LangGraph API (see backend/README.md)
+Variable names are listed in `.env.example` and `backend/.env.example`. Never commit a filled `.env`. More on hosting: [docs/DEPLOY.md](docs/DEPLOY.md).
+
+## Run fully local with Ollama
+
+This is the private, zero-cost path. Captain, Scout, Proof and Rise all call `complete_json`, so they all use Ollama when you put it first.
+
+1. Install [Ollama](https://ollama.com) and pull a model, for example `ollama pull llama3.2`.
+2. Leave the server running (default `http://127.0.0.1:11434`).
+3. In `backend/.env`:
+
+```bash
+OLLAMA_BASE_URL=http://127.0.0.1:11434
+OLLAMA_MODEL=llama3.2
+LLM_PROVIDER_ORDER=ollama
 ```
 
-### Plugging in the backend
+4. Start the API as usual. `GET /health` should report `"primary": "ollama"` and `"local_only": true`.
 
-Every screen reads data through `src/lib/api.ts`. When `NEXT_PUBLIC_API_URL` is set, hiring calls go to FastAPI (send test, public submit, review, reminders, rounds, company, offer). Leave it empty and the same clicks run on data in the browser (`src/lib/hire/store.ts`), including the submit page and the email preview. The student flow still reads PDF and DOCX in the browser.
+In this mode the backend will not send prompts to Gemini or Groq, even if those keys are present. Candidate CVs, claim text and work-test answers stay on your machine.
 
-Hiring close-the-loop on the API: assignments, reminders, rounds and the company profile are stored in SQLite (also when Supabase holds the main candidate rows, so no extra SQL migration is required). A background check sends the reminder email 5 hours before a deadline. Proof's review calls the public GitHub API and then Gemini, Groq, or the offline reviewer.
+For a fully offline demo of sourcing and evidence as well, leave `CRUSTDATA_API_KEY`, `OLOSTEP_API_KEY` and `RESEND_API_KEY` empty. Scout and Proof then use labelled demo fixtures; email stays an in-app preview; data stays in local SQLite.
 
-## AI tools used
+To use Ollama only when the cloud path fails, keep the default order:
 
-- **Grok Bot** assistant: design direction, UI code, backend help and copy
-- **Gemini 2.5 Flash** (`google-genai`): primary model for Captain, Scout, Proof and Rise (plans, checklists, questions, claim judgments, grading, resume match)
-- **Groq** (`openai/gpt-oss-120b`): free backup if Gemini is unset or fails
-- **LangGraph**: Captain's hiring graph, including approval interrupts and resume
-- **Crustdata People Search API**: Scout sources candidates (`POST /person/search`)
-- **Olostep Search and Scrape APIs**: Proof checks public evidence (`/v1/searches`, `/v1/scrapes`)
-- Mascot art for the crew was generated with an AI image tool and cut out for the web
+```bash
+LLM_PROVIDER_ORDER=gemini,groq,ollama
+```
 
-## Roadmap
+## Demo vs live
 
-- [x] Website and full app frontend with demo data
-- [x] FastAPI backend with LangGraph manager and approval checkpoints
-- [x] Crustdata and Olostep adapters (live with keys, labelled demo without)
-- [x] Gemini / Groq prompts for checklist, questions, grading and Why? reasons, plus a no-key offline fallback
-- [x] SQLite persistence, with Supabase REST when env is set (`supabase/schema.sql`)
-- [ ] Supabase Auth (Google) and resume file storage
-- [ ] Evaluation set: agent score vs manual score on real samples
-- [ ] Deploy (Vercel for web, Render or Hugging Face Space for the API)
+| | Demo mode | Live mode |
+| --- | --- | --- |
+| How | Leave `NEXT_PUBLIC_API_URL` empty | Point it at the FastAPI origin |
+| Data | Labelled sample people and student profile in the browser | API + SQLite or Supabase; vendors when keys work |
+| Auth | One-click HR or student demo. No real accounts in Phase 1 | Same demo entries. Email / Google come in Phase 2 |
+| Safety | No keys, no outbound vendor calls from the browser | Approvals still required; missing keys fall back to demo or offline |
 
-## Team
+Sample candidates (Ananya Rao, Kabir Sen, Dev Malhotra, and others) and the student Aarav Shah are **fictional, labelled demo data**. Do not treat them as real people.
 
-Team **terise**, Surat, Gujarat.
+## License
+
+© 2026 RiseCrew. All rights reserved. Built by team terise (Kazi Sufiyan) for Homingo Hackathon Edition 01.

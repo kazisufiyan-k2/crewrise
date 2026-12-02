@@ -32,24 +32,72 @@ def _initials(name: str) -> str:
     return (parts[0][0] + parts[-1][0]).upper()
 
 
+def _blankish(value: Any) -> bool:
+    if value is None:
+        return True
+    text = str(value).strip()
+    return text in {"", "—", "-", "–", "None", "null"}
+
+
 def _years(profile: dict[str, Any]) -> str:
-    exp = profile.get("experience") or profile.get("experiences") or []
+    basic = profile.get("basic_profile") or {}
+    for key in (
+        "years_of_experience",
+        "total_experience_years",
+        "experience_years",
+        "years_experience",
+        "total_experience",
+        "experience_year",
+    ):
+        raw = profile.get(key) if profile.get(key) not in (None, "") else basic.get(key)
+        if _blankish(raw):
+            continue
+        if isinstance(raw, (int, float)):
+            n = int(raw) if float(raw) == int(raw) else raw
+            return f"{n} yr" if n == 1 else f"{n} yrs"
+        text = str(raw).strip()
+        match = re.search(r"(\d+(?:\.\d+)?)", text)
+        if match:
+            n = float(match.group(1))
+            n_s: int | float = int(n) if n == int(n) else n
+            return f"{n_s} yr" if n_s == 1 else f"{n_s} yrs"
+        return text
+    exp = profile.get("experience") or profile.get("experiences") or basic.get("experience") or basic.get("experiences") or []
     if isinstance(exp, list) and exp:
-        # Best-effort: count roles
         n = len(exp)
-        return f"{n} roles"
-    return "—"
+        return f"{n} role" if n == 1 else f"{n} roles"
+    return ""
+
+
+def _place_name(value: Any) -> str:
+    if _blankish(value):
+        return ""
+    if isinstance(value, dict):
+        for key in ("raw", "city", "name", "full_location", "location", "locality", "region"):
+            found = _place_name(value.get(key))
+            if found:
+                return found
+        return ""
+    text = str(value).strip()
+    if _blankish(text):
+        return ""
+    return text.split(",")[0].strip()
 
 
 def _city(profile: dict[str, Any]) -> str:
     basic = profile.get("basic_profile") or {}
     loc = basic.get("location") or profile.get("location") or {}
-    if isinstance(loc, str):
-        return loc.split(",")[0].strip()
-    if isinstance(loc, dict):
-        raw = loc.get("raw") or loc.get("city") or loc.get("name") or ""
-        return str(raw).split(",")[0].strip() or "—"
-    return "—"
+    return (
+        _place_name(loc)
+        or _place_name(basic.get("full_location"))
+        or _place_name(basic.get("city"))
+        or _place_name(profile.get("city"))
+        or _place_name(profile.get("current_location"))
+        or _place_name(basic.get("current_location"))
+        or _place_name(basic.get("region"))
+        or _place_name(profile.get("region"))
+        or ""
+    )
 
 
 def _headline(profile: dict[str, Any]) -> str:
@@ -84,12 +132,18 @@ def _slug(name: str, person_id: Any) -> str:
 
 
 def _http_url(value: Any) -> str | None:
-    if isinstance(value, str) and value.startswith("http"):
-        return value
-    if isinstance(value, dict):
-        raw = value.get("url") or value.get("link") or value.get("value")
-        if isinstance(raw, str) and raw.startswith("http"):
+    if isinstance(value, str):
+        raw = value.strip()
+        if raw.startswith("http://") or raw.startswith("https://"):
             return raw
+        lowered = raw.lower()
+        if lowered.startswith("github.com/") or lowered.startswith("www.github.com/"):
+            return "https://" + raw.lstrip("/")
+        if lowered.startswith("linkedin.com/") or lowered.startswith("www.linkedin.com/"):
+            return "https://" + raw.lstrip("/")
+        return None
+    if isinstance(value, dict):
+        return _http_url(value.get("url") or value.get("link") or value.get("value") or value.get("href"))
     return None
 
 
@@ -119,23 +173,70 @@ def _links(profile: dict[str, Any]) -> dict[str, str | None]:
                 return found
         return None
 
+    def collect_urls(value: Any, out: list[str], depth: int = 0) -> None:
+        if depth > 4 or value is None:
+            return
+        url = _http_url(value)
+        if url:
+            out.append(url)
+            if not isinstance(value, (dict, list)):
+                return
+        if isinstance(value, dict):
+            for item in value.values():
+                collect_urls(item, out, depth + 1)
+        elif isinstance(value, list):
+            for item in value:
+                collect_urls(item, out, depth + 1)
+
+    extras: list[str] = []
+    for key in ("websites", "website", "urls", "social_urls", "profiles", "links", "open_to_work"):
+        collect_urls(profile.get(key), extras)
+        collect_urls(basic.get(key), extras)
+
+    github = pick("github", "github_url", "github_profile_url", "github_username")
+    linkedin = pick(
+        "linkedin",
+        "linkedin_url",
+        "linkedin_profile_url",
+        "flagship_profile_url",
+        "linkedin_flagship_url",
+    )
+    for url in extras:
+        low = url.lower()
+        if not github and "github.com" in low:
+            github = url
+        if not linkedin and "linkedin.com" in low:
+            linkedin = url
+
     email = None
-    emails = profile.get("emails") or basic.get("emails") or profile.get("email")
+    emails = profile.get("emails") or basic.get("emails") or profile.get("email") or basic.get("email")
     if isinstance(emails, str):
         email = emails
     elif isinstance(emails, list) and emails:
         first = emails[0]
         email = first if isinstance(first, str) else (first.get("email") if isinstance(first, dict) else None)
+
+    phone = None
+    for key in ("whatsapp", "phone", "mobile", "phone_number", "mobile_number", "phones"):
+        raw = profile.get(key) if profile.get(key) not in (None, "") else basic.get(key)
+        if raw is None or raw == "":
+            continue
+        if isinstance(raw, list) and raw:
+            raw = raw[0]
+        if isinstance(raw, dict):
+            raw = raw.get("number") or raw.get("phone") or raw.get("value") or raw.get("raw")
+        if raw is None:
+            continue
+        digits = re.sub(r"\D", "", str(raw))
+        if len(digits) >= 10:
+            phone = str(raw).strip()
+            break
+
     return {
-        "github": pick("github", "github_url"),
-        "linkedin": pick(
-            "linkedin",
-            "linkedin_url",
-            "linkedin_profile_url",
-            "flagship_profile_url",
-            "linkedin_flagship_url",
-        ),
+        "github": github,
+        "linkedin": linkedin,
         "email": email if isinstance(email, str) and "@" in email else None,
+        "whatsapp": phone,
     }
 
 
@@ -167,6 +268,7 @@ def profile_to_candidate(profile: dict[str, Any], job_id: str, match: int) -> Ca
         github=links["github"],
         linkedin=links["linkedin"],
         email=links["email"],
+        whatsapp=links.get("whatsapp"),
     )
 
 

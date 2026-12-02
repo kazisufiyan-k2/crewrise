@@ -7,7 +7,7 @@
  * each step is scheduled with a timestamp so a reload picks up where it left off.
  * State is kept in localStorage so the demo survives navigation and refresh.
  */
-import { decideApproval, formatWorkTest, getWorkspace, isLiveApi, moveCandidate, sendWorkTests, startRun, type WorkspaceData } from "../api";
+import { apiReachable, decideApproval, formatWorkTest, getWorkspace, isLiveApi, moveCandidate, sendWorkTests, startRun, type WorkspaceData } from "../api";
 import { COMPANY } from "../mock/company";
 import { CANDIDATES, CANDIDATES_BY_JOB, OPENINGS } from "../mock";
 import { workspaceFor } from "../mock/workspace";
@@ -655,6 +655,7 @@ export async function createRun(input: NewRunInput): Promise<string> {
   const openingId = tpl?.id ?? inferOpening(input.request);
   let backendId: string | undefined;
   let livePlan: HireRun["livePlan"];
+  await apiReachable();
   if (isLiveApi()) {
     try {
       // Captain plans on the backend (Gemini, Groq fallback) and pauses for approval.
@@ -945,6 +946,21 @@ function tickReminders() {
   });
 }
 
+
+function rememberContact(s: HireState, c: Candidate): HireState {
+  const contact = portfolioOf(c, s.contacts[c.id]);
+  const cur = s.contacts[c.id] ?? {};
+  const next = {
+    email: cur.email || contact.email,
+    whatsapp: cur.whatsapp || contact.whatsapp,
+    github: cur.github || contact.github,
+    linkedin: cur.linkedin || contact.linkedin,
+    cv: cur.cv || contact.cv,
+  };
+  if (!next.email && !next.whatsapp && !next.github && !next.linkedin && !next.cv) return s;
+  return { ...s, contacts: { ...s.contacts, [c.id]: { ...cur, ...next } } };
+}
+
 export async function sendTest(id: string) {
   const r = findRun(getState(), id);
   if (!r || r.phase !== "test-ready" || !r.test.picked.length || !r.test.task) return;
@@ -1021,10 +1037,28 @@ export async function sendTest(id: string) {
     ],
   }));
   const names = order.map((c) => first(c.name)).join(", ");
+  built.forEach((b) => {
+    s = rememberContact(s, b.c);
+  });
+  const routeNotices = built.map((b) => {
+    const dest = b.contact.email || b.contact.whatsapp;
+    return {
+      id: uid("n"),
+      title: dest ? `Work test notification for ${b.c.name}` : `Ask ${b.c.name} for an email`,
+      body: b.contact.email
+        ? `Routed to ${b.contact.email} as an in-app notification. Nothing is emailed unless sending is already enabled.`
+        : b.contact.whatsapp
+          ? `No email on file. A WhatsApp draft is available on their profile.`
+          : `No contact on file. Open their profile to ask for an email so you can send the work test.`,
+      href: `/app/candidates/${b.c.id}`,
+      at: now,
+    };
+  });
   s = {
     ...s,
     assignments,
     preview: previews,
+    notices: [...routeNotices, ...s.notices].slice(0, 30),
     nudge: { id: uid("g"), text: `Test prepared for ${names}. Share the submit link. Due in 2 days.`, href: `/app/board?run=${id}` },
   };
   built.forEach((b) => {

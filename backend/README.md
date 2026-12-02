@@ -14,7 +14,7 @@ flowchart TD
   Graph --> Scout[Scout]
   Graph --> Proof[Proof]
   API --> Rise[Rise student endpoints]
-  Captain --> LLM[Gemini flash / Groq / offline]
+  Captain --> LLM[Gemini / Groq / Ollama / offline]
   Scout --> LLM
   Scout --> Crustdata[Crustdata people search]
   Proof --> LLM
@@ -32,10 +32,10 @@ Crew:
 
 | Agent | Role | Tools |
 | --- | --- | --- |
-| Captain | Manager. Turns a one-line request into a plan. Stops for approval. | LangGraph, Gemini |
-| Scout | Recruiter. Checklist, people search, questions, work tests. | Crustdata, Gemini |
-| Proof | Verifier. Claim checks and work-test grading. | Olostep, Gemini |
-| Rise | Career coach. Resume vs job match and rewrite of confirmed skills only. | Gemini |
+| Captain | Manager. Turns a one-line request into a plan. Stops for approval. | LangGraph, Gemini / Groq / Ollama |
+| Scout | Recruiter. Checklist, people search, questions, work tests. | Crustdata, Gemini / Groq / Ollama |
+| Proof | Verifier. Claim checks and work-test grading. | Olostep, Gemini / Groq / Ollama |
+| Rise | Career coach. Resume vs job match and rewrite of confirmed skills only. | Gemini / Groq / Ollama |
 
 ## What is live vs demo
 
@@ -43,7 +43,7 @@ Every integration is a real HTTP adapter. If a key is missing, or the vendor cal
 
 | Piece | Live when | Demo when |
 | --- | --- | --- |
-| Captain / Scout / Proof / Rise reasoning | `GEMINI_API_KEY` or `GROQ_API_KEY` is set and the call works | No key, quota error, or network failure. Deterministic offline planner still returns a valid plan, checklist, questions, grade and match. |
+| Captain / Scout / Proof / Rise reasoning | `GEMINI_API_KEY`, `GROQ_API_KEY`, or a running Ollama at `OLLAMA_BASE_URL` works, in `LLM_PROVIDER_ORDER` | No provider, or every provider fails. A deterministic offline planner still returns a valid plan, checklist, questions, grade and match. Set `LLM_PROVIDER_ORDER=ollama` to keep candidate text on this machine. |
 | Scout candidate search | `CRUSTDATA_API_KEY` works against `POST https://api.crustdata.com/person/search` | Seeded Surat accountant shortlist, clearly marked demo |
 | Proof claim evidence | `OLOSTEP_API_KEY` works against `/v1/searches` and `/v1/scrapes` | Labelled example portfolio pages |
 | Persistence | `SUPABASE_URL` + `SUPABASE_SERVICE_KEY` | Local SQLite file (`SQLITE_PATH`) |

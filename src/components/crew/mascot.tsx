@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { motion, type TargetAndTransition, type Transition } from "framer-motion";
+import { motion, useReducedMotion, type TargetAndTransition, type Transition } from "framer-motion";
 import { AGENTS } from "@/lib/agents";
 import type { AgentId, AgentMood } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -57,6 +57,8 @@ interface MascotProps {
  */
 export function Mascot({ agent, mood = "idle", size = 160, className, shadow = true, priority, still = false }: MascotProps) {
   const a = AGENTS[agent];
+  const reduce = useReducedMotion();
+  const frozen = still || !!reduce;
   const m = moodMotion[mood];
   const src = mood === "happy" ? a.img.happy : a.img.working;
 
@@ -65,15 +67,15 @@ export function Mascot({ agent, mood = "idle", size = 160, className, shadow = t
       {shadow && (
         <motion.div
           className="absolute bottom-0 left-1/2 h-[9%] w-[62%] -translate-x-1/2 rounded-[50%] bg-ink/15 blur-[6px]"
-          animate={mood === "happy" ? { scaleX: [1, 0.72, 1], opacity: [0.9, 0.5, 0.9] } : { scaleX: [1, 0.94, 1] }}
-          transition={{ duration: mood === "happy" ? 1.1 : 3.4, repeat: Infinity, ease: "easeInOut", repeatDelay: mood === "happy" ? 0.25 : 0 }}
+          animate={frozen ? undefined : mood === "happy" ? { scaleX: [1, 0.72, 1], opacity: [0.9, 0.5, 0.9] } : { scaleX: [1, 0.94, 1] }}
+          transition={frozen ? undefined : { duration: mood === "happy" ? 1.1 : 3.4, repeat: Infinity, ease: "easeInOut", repeatDelay: mood === "happy" ? 0.25 : 0 }}
         />
       )}
       <motion.div
         key={mood}
         className="absolute inset-x-0 bottom-[4%] top-0 origin-bottom"
-        animate={still ? undefined : m.animate}
-        transition={still ? undefined : m.transition}
+        animate={frozen ? undefined : m.animate}
+        transition={frozen ? undefined : m.transition}
       >
         <Image
           src={src}
@@ -86,7 +88,7 @@ export function Mascot({ agent, mood = "idle", size = 160, className, shadow = t
         />
       </motion.div>
 
-      {mood === "happy" && (
+      {mood === "happy" && !frozen && (
         <>
           <Sparkle className="left-[2%] top-[18%]" />
           <Sparkle className="right-[0%] top-[8%] size-5" delay={0.5} />
@@ -95,5 +97,49 @@ export function Mascot({ agent, mood = "idle", size = 160, className, shadow = t
         </>
       )}
     </div>
+  );
+}
+
+/** Full-body standing row. No cards, no circle crops. Names and roles stay quiet underneath. */
+export function StandingCrew({
+  agents,
+  moods,
+  sizes,
+  dark = false,
+  showRole = true,
+  status,
+  className,
+}: {
+  agents: AgentId[];
+  moods?: AgentMood | Partial<Record<AgentId, AgentMood>>;
+  sizes?: number | Partial<Record<AgentId, number>>;
+  dark?: boolean;
+  showRole?: boolean;
+  status?: Partial<Record<AgentId, string>>;
+  className?: string;
+}) {
+  const reduce = useReducedMotion();
+  return (
+    <ul className={cn("flex items-end justify-center", className)} data-testid="standing-crew">
+      {agents.map((id, i) => {
+        const a = AGENTS[id];
+        const mood: AgentMood = typeof moods === "string" ? moods : (moods?.[id] ?? "idle");
+        const size = typeof sizes === "number" ? sizes : (sizes?.[id] ?? (id === "captain" ? 86 : 72));
+        const line = status?.[id] ?? (showRole ? a.role.replace(/ Agent$/, "") : undefined);
+        return (
+          <motion.li
+            key={id}
+            className="flex flex-col items-center px-1"
+            initial={reduce ? false : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.05 * i, duration: 0.5 }}
+          >
+            <Mascot agent={id} mood={mood} size={size} shadow={false} priority={i < 2} />
+            <p className={cn("mt-0.5 text-[12px] font-semibold tracking-tight", dark ? "text-white" : "text-ink")}>{a.name}</p>
+            {line && <p className={cn("max-w-[6.5rem] text-center text-[11px] leading-snug", dark ? "text-white/60" : "text-subtle")}>{line}</p>}
+          </motion.li>
+        );
+      })}
+    </ul>
   );
 }

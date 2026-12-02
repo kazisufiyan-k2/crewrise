@@ -33,6 +33,9 @@ class ProfileIn(BaseModel):
     projects: list | None = None
     certifications: list | None = None
     languages: list[str] | None = None
+    savedRoles: list[str] | None = None
+    skillLevels: dict | None = None
+    workMode: str | None = None
 
 
 class CvIn(BaseModel):
@@ -166,6 +169,15 @@ def offer(app_id: str, body: DecideIn, authorization: str | None = Header(defaul
     user = _student(authorization)
     try:
         return portal.decide(user["id"], app_id, body.decision)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+@router.post("/student-portal/applications/{app_id}/withdraw")
+def withdraw(app_id: str, authorization: str | None = Header(default=None)):
+    user = _student(authorization)
+    try:
+        return portal.withdraw(user["id"], app_id)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
 

@@ -6,10 +6,13 @@ import { toast } from "sonner";
 import { btn } from "@/components/app/btn";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { saveContact } from "@/lib/hire/closing";
 import { portfolioOf, waLink, type Portfolio } from "@/lib/hire/portfolio";
 import { useHire } from "@/hooks/use-hire";
 import type { Candidate } from "@/lib/types";
+
+const LINK_ICON = "text-[#5b9fd6] hover:text-[#3b82c4]";
 
 function GithubMark() {
   return (
@@ -29,7 +32,7 @@ function LinkedinMark() {
 
 function IconLink({ href, label, children }: { href: string; label: string; children: React.ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noreferrer" aria-label={label} title={label} className="grid size-7 place-items-center rounded-lg border border-line bg-white text-ink-2 hover:border-ink/20 hover:text-ink">
+    <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} className={`grid size-7 place-items-center rounded-lg border border-[#c5def0] bg-[#f3f9fd] ${LINK_ICON}`}>
       {children}
     </a>
   );
@@ -75,12 +78,19 @@ export function ContactBox({ c, message }: { c: Candidate; message?: string }) {
       </div>
       <ul className="mt-3 space-y-2 text-[13px] text-ink-2">
         <li className="flex items-center gap-2">
-          <Mail className="size-3.5 text-subtle" /> {p.email ?? "No email yet"}
+          <Mail className="size-3.5 text-[#5b9fd6]" />
+          {p.email ? (
+            <a className="font-medium text-[#2b6ea3] underline-offset-2 hover:underline" href={`mailto:${p.email}`}>
+              {p.email}
+            </a>
+          ) : (
+            "No email yet"
+          )}
         </li>
         <li className="flex items-center gap-2">
-          <MessageCircle className="size-3.5 text-subtle" />
+          <MessageCircle className="size-3.5 text-[#5b9fd6]" />
           {p.whatsapp ? (
-            <a className="font-medium text-ink underline-offset-2 hover:underline" href={waLink(p.whatsapp, message || `Hi ${c.name.split(" ")[0]}, this is a note from hiring.`)} target="_blank" rel="noreferrer">
+            <a className="font-medium text-[#2b6ea3] underline-offset-2 hover:underline" href={waLink(p.whatsapp, message || `Hi ${c.name.split(" ")[0]}, this is a note from hiring.`)} target="_blank" rel="noopener noreferrer">
               WhatsApp {p.whatsapp}
             </a>
           ) : (
@@ -88,7 +98,8 @@ export function ContactBox({ c, message }: { c: Candidate; message?: string }) {
           )}
         </li>
       </ul>
-      <p className="mt-3 text-[11.5px] leading-snug text-subtle">WhatsApp opens a free wa.me chat. LinkedIn above is a profile link only.</p>
+      {!p.email && <AskEmailAction c={c} portfolio={p} className="mt-3" />}
+      <p className="mt-3 text-[11.5px] leading-snug text-subtle">WhatsApp opens a free wa.me chat. Links open in a new tab. Contacts come from the profile or what you saved — nothing is invented.</p>
       {open && <ContactDialog key={`${c.id}-${p.email ?? ""}-${p.whatsapp ?? ""}`} open={open} onOpenChange={setOpen} candidateId={c.id} name={c.name} initial={p} />}
     </div>
   );
@@ -157,5 +168,48 @@ function ContactDialog({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+
+export function AskEmailAction({ c, portfolio, role, className }: { c: Candidate; portfolio?: Portfolio; role?: string; className?: string }) {
+  const saved = useHire().contacts[c.id];
+  const p = portfolio ?? portfolioOf(c, saved);
+  const [open, setOpen] = useState(false);
+  const first = c.name.split(" ")[0];
+  const draft = `Hi ${first}, we would like to send you a short work test${role ? ` for the ${role} role` : ""}. Could you share the best email to send it to?`;
+  const copyDraft = async () => {
+    try {
+      await navigator.clipboard.writeText(draft);
+      toast.success("Draft copied. It was not sent.");
+    } catch {
+      toast.message("Copy the draft below. It is not sent automatically.");
+    }
+  };
+  return (
+    <div className={className} data-testid="ask-email">
+      <button type="button" className={`${btn.secondary} ${btn.sm}`} onClick={() => setOpen(true)}>
+        <Mail className="size-3.5" /> Ask {first} for email to send the work test
+      </button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-md! rounded-3xl p-6">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold tracking-tight">Ask {c.name} for an email</DialogTitle>
+            <DialogDescription>This is a draft only. Nothing is sent unless you copy it and share it yourself.</DialogDescription>
+          </DialogHeader>
+          <Textarea value={draft} readOnly className="min-h-28 rounded-xl text-[13px]" />
+          <div className="flex flex-wrap justify-end gap-2 pt-1">
+            {p.whatsapp && (
+              <a className={btn.secondary} href={waLink(p.whatsapp, draft)} target="_blank" rel="noopener noreferrer">
+                Open WhatsApp draft
+              </a>
+            )}
+            <button type="button" className={btn.primary} onClick={() => void copyDraft()}>
+              Copy draft
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }

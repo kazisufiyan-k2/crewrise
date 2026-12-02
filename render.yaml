@@ -16,6 +16,12 @@ services:
         sync: false
       - key: GROQ_API_KEY
         sync: false
+      - key: OLLAMA_BASE_URL
+        sync: false
+      - key: OLLAMA_MODEL
+        sync: false
+      - key: LLM_PROVIDER_ORDER
+        sync: false
       - key: CRUSTDATA_API_KEY
         sync: false
       - key: OLOSTEP_API_KEY

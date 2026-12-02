@@ -249,7 +249,7 @@ export function Hero() {
         <div className="grid grid-cols-2 overflow-hidden rounded-3xl border border-line bg-white shadow-soft md:grid-cols-4 [&>*:nth-child(-n+2)]:max-md:border-b [&>*:nth-child(odd)]:max-md:border-r md:[&>*+*]:border-l">
           {[
             { icon: Users, k: "4 agents", v: "Scout, Proof, Rise, Captain" },
-            { icon: Columns3, k: "5 hiring stages", v: "Sourced to offer" },
+            { icon: Columns3, k: "8 hiring stages", v: "Sourced to joined" },
             { icon: ShieldCheck, k: "You approve", v: "every big step" },
             { icon: Scale, k: "A reason", v: "for every score" },
           ].map((s) => (

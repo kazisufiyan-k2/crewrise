@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from typing import Any, Callable
 
 from app.config import get_settings
@@ -13,12 +14,53 @@ log = logging.getLogger("risecrew.llm")
 Source = str  # "live" | "demo"
 
 
+DEFAULT_PROVIDER_ORDER = ("gemini", "groq", "ollama")
+
+
+def resolve_provider_order(order: str | None = None) -> list[str]:
+    """Return the LLM providers to try, in order. Unknown names are ignored.
+
+    Only names in the list are tried, then the deterministic offline fallback.
+    An order of just "ollama" is the private local mode: cloud providers are skipped
+    even if their keys are present, so candidate text stays on this machine.
+    """
+    raw = (order if order is not None else get_settings().llm_provider_order) or ""
+    names: list[str] = []
+    for part in raw.split(","):
+        name = part.strip().lower()
+        if name in DEFAULT_PROVIDER_ORDER and name not in names:
+            names.append(name)
+    return names or list(DEFAULT_PROVIDER_ORDER)
+
+
+def _ollama_ready(s: Any) -> bool:
+    return bool((getattr(s, "ollama_base_url", "") or "").strip())
+
+
+def _provider_available(name: str, s: Any) -> bool:
+    if name == "gemini":
+        return bool(s.gemini_api_key)
+    if name == "groq":
+        return bool(s.groq_api_key)
+    if name == "ollama":
+        return _ollama_ready(s)
+    return False
+
+
 def llm_status() -> dict[str, Any]:
     s = get_settings()
+    order = resolve_provider_order(s.llm_provider_order)
+    available = {name: _provider_available(name, s) for name in DEFAULT_PROVIDER_ORDER}
+    chain = [name for name in order if available[name]]
     return {
-        "gemini": bool(s.gemini_api_key),
-        "groq": bool(s.groq_api_key),
-        "primary": "gemini" if s.gemini_api_key else ("groq" if s.groq_api_key else "offline"),
+        "gemini": available["gemini"],
+        "groq": available["groq"],
+        "ollama": available["ollama"],
+        "ollama_model": s.ollama_model if available["ollama"] else "",
+        "order": order,
+        "chain": chain,
+        "primary": chain[0] if chain else "offline",
+        "local_only": bool(order) and all(name == "ollama" for name in order),
     }
 
 
@@ -45,12 +87,43 @@ def _parse_json(text: str) -> dict[str, Any] | list[Any]:
         raise
 
 
-def _gemini(prompt: str, schema: dict[str, Any] | None) -> str:
+# Free-tier Gemini models tried after the configured one, if it is busy or unavailable.
+# Paid / pro models are never added here.
+_GEMINI_FALLBACKS = ("gemini-2.5-flash", "gemini-2.0-flash")
+_RETRY_DELAYS = (0.5, 1.0)
+
+
+def _is_retryable_llm_error(exc: BaseException) -> bool:
+    text = str(exc).lower()
+    needles = (
+        "503",
+        "429",
+        "unavailable",
+        "resource_exhausted",
+        "high demand",
+        "overloaded",
+        "temporarily",
+        "try again",
+        "rate limit",
+        "too many requests",
+    )
+    return any(n in text for n in needles)
+
+
+def _gemini_models(configured: str) -> list[str]:
+    models: list[str] = []
+    for name in (configured, *_GEMINI_FALLBACKS):
+        if name and name not in models:
+            models.append(name)
+    return models
+
+
+def _gemini_once(prompt: str, schema: dict[str, Any] | None, model: str) -> str:
     from google import genai
     from google.genai import types
 
     s = get_settings()
-    # Fail fast (one try, 25 s) so a busy model falls back to Groq instead of stalling the demo.
+    # One HTTP attempt per call; retries and model fallbacks are handled in _gemini.
     client = genai.Client(
         api_key=s.gemini_api_key,
         http_options=types.HttpOptions(timeout=25_000, retry_options=types.HttpRetryOptions(attempts=1)),
@@ -59,7 +132,7 @@ def _gemini(prompt: str, schema: dict[str, Any] | None) -> str:
     if schema:
         config["response_json_schema"] = schema
     response = client.models.generate_content(
-        model=s.gemini_model,
+        model=model,
         contents=prompt,
         config=config,
     )
@@ -67,6 +140,32 @@ def _gemini(prompt: str, schema: dict[str, Any] | None) -> str:
     if not text:
         raise RuntimeError("Gemini returned an empty response")
     return text
+
+
+def _gemini(prompt: str, schema: dict[str, Any] | None) -> str:
+    s = get_settings()
+    models = _gemini_models(s.gemini_model)
+    last: BaseException | None = None
+    for index, model in enumerate(models):
+        attempts = 1 + len(_RETRY_DELAYS) if index == 0 else 1
+        for attempt in range(attempts):
+            try:
+                if model != s.gemini_model:
+                    log.info("Trying Gemini model %s", model)
+                return _gemini_once(prompt, schema, model)
+            except Exception as exc:  # noqa: BLE001
+                last = exc
+                retryable = _is_retryable_llm_error(exc)
+                if retryable and attempt < attempts - 1:
+                    delay = _RETRY_DELAYS[attempt]
+                    log.warning("Gemini %s busy (%s); retrying in %.1fs", model, exc, delay)
+                    time.sleep(delay)
+                    continue
+                if retryable and index < len(models) - 1:
+                    log.warning("Gemini %s failed (%s); trying a stable free model next", model, exc)
+                    break
+                raise
+    raise last or RuntimeError("Gemini failed")
 
 
 def _groq(prompt: str) -> str:
@@ -92,33 +191,91 @@ def _groq(prompt: str) -> str:
     return text
 
 
+def _ollama(prompt: str, schema: dict[str, Any] | None) -> str:
+    """Call a local Ollama server via its native /api/chat endpoint.
+
+    Used by every agent JSON task (planning, skill lists, claim checks, grading,
+    CV rewrite) through complete_json. Prompts are not logged.
+    """
+    import httpx
+
+    s = get_settings()
+    base = (s.ollama_base_url or "").strip().rstrip("/")
+    if not base:
+        raise RuntimeError("Ollama is not configured")
+    model = (s.ollama_model or "llama3.2").strip() or "llama3.2"
+    user = prompt
+    if schema:
+        user = (
+            f"{prompt}\nReturn JSON that matches this JSON schema exactly (same keys):\n"
+            f"{json.dumps(schema)}"
+        )
+    payload = {
+        "model": model,
+        "messages": [
+            {
+                "role": "system",
+                "content": "You are a careful hiring assistant for small businesses in India. Reply with valid JSON only. No markdown.",
+            },
+            {"role": "user", "content": user},
+        ],
+        "stream": False,
+        "format": "json",
+        "options": {"temperature": 0.2},
+    }
+    with httpx.Client(timeout=60.0) as http:
+        res = http.post(f"{base}/api/chat", json=payload)
+        res.raise_for_status()
+        data = res.json()
+    text = ""
+    if isinstance(data, dict):
+        message = data.get("message") or {}
+        if isinstance(message, dict):
+            text = message.get("content") or ""
+        if not text:
+            text = data.get("response") or ""
+        error = data.get("error")
+        if error and not text:
+            raise RuntimeError(str(error))
+    if not text:
+        raise RuntimeError("Ollama returned an empty response")
+    return text
+
+
 def complete_json(
     prompt: str,
     *,
     schema: dict[str, Any] | None = None,
     fallback: Callable[[], dict[str, Any] | list[Any]] | dict[str, Any] | list[Any] | None = None,
 ) -> tuple[Any, Source]:
-    """Try Gemini, then Groq, then a deterministic fallback.
+    """Try configured LLM providers in LLM_PROVIDER_ORDER, then a deterministic fallback.
 
+    Default order is Gemini, then Groq, then a local Ollama server, then offline.
+    Set LLM_PROVIDER_ORDER=ollama to keep candidate text on this machine.
     Always returns (data, source) where source is 'live' or 'demo'.
-    Never raises because of a missing key or a provider error.
+    Never raises because of a missing key, a down server, or a provider error.
+    Prompts are not written to logs.
     """
     s = get_settings()
     errors: list[str] = []
-    if s.gemini_api_key:
+    for name in resolve_provider_order(s.llm_provider_order):
+        if not _provider_available(name, s):
+            continue
         try:
-            return _parse_json(_gemini(prompt, schema)), "live"
+            if name == "gemini":
+                return _parse_json(_gemini(prompt, schema)), "live"
+            if name == "groq":
+                groq_prompt = (
+                    f"{prompt}\nReturn JSON that matches this JSON schema exactly (same keys):\n{json.dumps(schema)}"
+                    if schema
+                    else prompt
+                )
+                return _parse_json(_groq(groq_prompt)), "live"
+            if name == "ollama":
+                return _parse_json(_ollama(prompt, schema)), "live"
         except Exception as exc:  # noqa: BLE001
-            errors.append(f"gemini: {exc}")
-            log.warning("Gemini failed, trying Groq / offline: %s", exc)
-    if s.groq_api_key:
-        try:
-            # Groq has no schema option, so spell out the keys we need in the prompt.
-            groq_prompt = f"{prompt}\nReturn JSON that matches this JSON schema exactly (same keys):\n{json.dumps(schema)}" if schema else prompt
-            return _parse_json(_groq(groq_prompt)), "live"
-        except Exception as exc:  # noqa: BLE001
-            errors.append(f"groq: {exc}")
-            log.warning("Groq failed, using offline fallback: %s", exc)
+            errors.append(f"{name}: {exc}")
+            log.warning("%s failed, trying the next LLM provider: %s", name, exc)
     if callable(fallback):
         data = fallback()
     elif fallback is not None:

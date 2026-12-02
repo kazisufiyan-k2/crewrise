@@ -146,6 +146,12 @@ def login(*, email: str, password: str) -> dict[str, Any]:
     _, digest = _hash_pw(password, row["salt"])
     if digest != row["password_hash"]:
         raise ValueError("Email or password is wrong.")
+    if row["email"] == DEMO_EMAIL:
+        # Judges share one demo account. Every login starts from the same clean story.
+        try:
+            reset_demo_student(row["id"])
+        except Exception:  # noqa: BLE001
+            pass
     return _issue(row["id"])
 
 
@@ -218,10 +224,16 @@ def _raw_profile(user_id: str) -> dict[str, Any]:
     return _load(row["data"], _blank_profile("")) if row else _blank_profile("")
 
 
+def _email(user_id: str) -> str:
+    row = _sql().query_one("select email from portal_users where id = ?", (user_id,))
+    return (row["email"] if row else "") or ""
+
+
 def get_profile(user_id: str) -> dict[str, Any]:
     data = _raw_profile(user_id)
     data["hasCv"] = bool(data.get("cvFile") or data.get("cvText"))
     data.pop("cvFile", None)
+    data["email"] = _email(user_id)
     data["strength"] = strength(data)
     data["tips"] = rise_tips(data)
     return data
@@ -258,7 +270,7 @@ def normalize_phone(raw: str) -> str:
 
 def save_profile(user_id: str, patch: dict[str, Any]) -> dict[str, Any]:
     current = _raw_profile(user_id)
-    for key in ("name", "github", "linkedin", "portfolio", "city", "availability", "salary", "headline", "about"):
+    for key in ("name", "github", "linkedin", "portfolio", "city", "availability", "salary", "headline", "about", "workMode"):
         if key in patch and patch[key] is not None:
             current[key] = str(patch[key]).strip()[:2000]
     if "phone" in patch:
@@ -349,7 +361,7 @@ def rise_tips(data: dict[str, Any]) -> list[str]:
         for skill in skills:
             if _has_skill(known, skill):
                 continue
-            skill_tips.append(f"Add {skill} if you have used it. It raises your match for {title}.")
+            skill_tips.append(f"Learn {skill} to raise your match for {title}.")
             if len(skill_tips) >= 2:
                 break
         break
@@ -357,20 +369,33 @@ def rise_tips(data: dict[str, Any]) -> list[str]:
 
 
 def strength(data: dict[str, Any]) -> dict[str, Any]:
+    """Naukri-style profile strength. Mirrors strengthOf() in src/lib/student-portal/client.ts."""
+    edu = data.get("education") or {}
     checks = [
-        ("name", bool(data.get("name")), "Add your name"),
-        ("cv", len(data.get("cvText") or "") > 40, "Upload a CV so skills can be read"),
-        ("skills", bool(data.get("skills")), "Add skills"),
-        ("github", bool(data.get("github")), "Add a public GitHub link"),
-        ("linkedin", bool(data.get("linkedin")), "Add a LinkedIn link"),
-        ("city", bool(data.get("city")), "Add your city"),
-        ("targets", bool(data.get("targets")), "Add a target role"),
-        ("availability", bool(data.get("availability")), "Add availability or notice period"),
-        ("open", bool(data.get("openToWork")), "Turn on open to work"),
+        (bool(data.get("name")), "Add your name", "profile-basics"),
+        (bool(data.get("headline")), "Add a headline", "profile-basics"),
+        (len(data.get("about") or "") >= 30, "Write a short summary", "profile-basics"),
+        (bool(data.get("city")), "Add your city", "profile-basics"),
+        (bool(data.get("phone")), "Add a WhatsApp number", "profile-basics"),
+        (bool(edu.get("school") and edu.get("degree")), "Add your education", "profile-education"),
+        (any(e.get("company") and e.get("role") for e in data.get("experience") or []), "Add an internship or job", "profile-experience"),
+        (any(p.get("name") or p.get("title") for p in data.get("projects") or []), "Add a project", "profile-projects"),
+        (len(data.get("skills") or []) >= 3, "Add at least 3 skills", "profile-skills"),
+        (any(c.get("name") for c in data.get("certifications") or []), "Add a certification", "profile-certifications"),
+        (bool(data.get("github")), "Add a public GitHub link", "profile-links"),
+        (bool(data.get("linkedin")), "Add a LinkedIn link", "profile-links"),
+        (len(data.get("cvText") or "") > 40, "Upload your CV", "profile-cv"),
+        (bool(data.get("targets")), "Add a target role", "profile-preferences"),
+        (bool(data.get("availability")), "Add your notice period", "profile-preferences"),
+        (bool(data.get("openToWork")), "Turn on open to work", "profile-preferences"),
     ]
-    done = sum(1 for _, ok, _ in checks if ok)
-    nxt = next((label for _, ok, label in checks if not ok), "Profile is ready for matching")
-    return {"score": round(100 * done / len(checks)), "next": nxt, "items": [{"label": label, "done": ok} for _, ok, label in checks]}
+    done = sum(1 for ok, _, _ in checks if ok)
+    nxt = next((label for ok, label, _ in checks if not ok), "Profile is ready for matching")
+    return {
+        "score": round(100 * done / len(checks)),
+        "next": nxt,
+        "items": [{"label": label, "done": ok, "section": section} for ok, label, section in checks],
+    }
 
 
 def github_login(url: str) -> str | None:
@@ -494,15 +519,22 @@ def open_roles(user_id: str) -> list[dict[str, Any]]:
     data = get_profile(user_id)
     skills = _profile_skills(data)
     mine = {row["job_id"] for row in _sql().query("select job_id from applications where user_id = ?", (user_id,))}
+    company = _company_name()
+    have = [s.lower() for s in skills]
     out = []
+    others = []
     for job in get_store().list_jobs():
-        title = job.get("title") or ""
-        blob = " ".join(data.get("targets") or []) + " " + " ".join(skills)
-        if data.get("targets") and _family(title) != _family(blob) and _family(title) != _family(" ".join(data.get("targets") or [])):
+        title = (job.get("title") or "").strip()
+        # A hiring run whose plan never got a real title is not a role a student can apply to.
+        if not title or title.lower() in {"new hire", "new role", "hire"}:
             continue
+        blob = " ".join(data.get("targets") or []) + " " + " ".join(skills)
+        bucket = out
+        if data.get("targets") and _family(title) != _family(blob) and _family(title) != _family(" ".join(data.get("targets") or [])):
+            bucket = others
         needed = _load(job.get("skills"), [])
         pct, missing = _match(skills, needed if isinstance(needed, list) else [])
-        out.append(
+        bucket.append(
             {
                 "jobId": job["id"],
                 "title": title,
@@ -510,10 +542,44 @@ def open_roles(user_id: str) -> list[dict[str, Any]]:
                 "match": pct,
                 "missing": [{"skill": m, "links": _learn(m)} for m in missing[:4]],
                 "applied": job["id"] in mine,
+                "company": company,
+                "type": job.get("type") or "",
+                "salary": job.get("salary") or "",
+                "posted": _posted(job.get("created_at") or job.get("updated_at") or ""),
+                "skills": [{"name": str(n), "have": _has_skill(have, str(n))} for n in (needed if isinstance(needed, list) else [])][:8],
             }
         )
     out.sort(key=lambda r: r["match"], reverse=True)
-    return out
+    # Roles outside the student's field still show, after the close matches, so the wall is never empty.
+    others.sort(key=lambda r: r["match"], reverse=True)
+    return out + others
+
+
+def _company_name() -> str:
+    try:
+        from app.pipeline import get_company
+
+        name = (get_company() or {}).get("name")
+        return str(name) if name else "Hiring team"
+    except Exception:  # noqa: BLE001
+        return "Hiring team"
+
+
+def _posted(iso_text: str) -> str:
+    if not iso_text:
+        return ""
+    try:
+        then = datetime.fromisoformat(str(iso_text).replace("Z", "+00:00"))
+        if then.tzinfo is None:
+            then = then.replace(tzinfo=timezone.utc)
+        days = (datetime.now(timezone.utc) - then).days
+    except ValueError:
+        return ""
+    if days <= 0:
+        return "Posted today"
+    if days == 1:
+        return "Posted 1 day ago"
+    return f"Posted {days} days ago"
 
 
 def _candidate_id(user_id: str, job_id: str) -> str:
@@ -579,15 +645,15 @@ def apply(user_id: str, job_id: str) -> dict[str, Any]:
     role = job.get("title") or "Role"
     cid = _ensure_candidate(user_id, job_id, role)
     app_id = uuid4().hex[:12]
-    events = [{"status": "shortlisted", "label": "Applied and shortlisted", "at": iso()}]
+    events = [{"status": "applied", "label": "Applied", "at": iso()}]
     _sql().execute(
         """
         insert into applications (id, user_id, job_id, candidate_id, role, status, events, created_at)
-        values (?, ?, ?, ?, ?, 'shortlisted', ?, ?)
+        values (?, ?, ?, ?, ?, 'applied', ?, ?)
         """,
         (app_id, user_id, job_id, cid, role, _dump(events), iso()),
     )
-    _notify(user_id, f"Applied to {role}. You are on the shortlist.", f"/student/applications/{app_id}")
+    _notify(user_id, f"{role}: application sent. The hiring team will review it.", f"/student/applications/{app_id}")
     return _public_app(_sql().query_one("select * from applications where id = ?", (app_id,)))
 
 
@@ -615,6 +681,11 @@ def on_stage_change(candidate_id: str, stage: str) -> None:
         (candidate_id,),
     )
     if not row or row["status"] == mapped[0]:
+        return
+    # The first board column is where applicants land. That is not a shortlist decision.
+    if stage == "sourced" and row["status"] == "applied":
+        return
+    if row["status"] == "withdrawn":
         return
     events = _load(row["events"], [])
     events.append({"status": mapped[0], "label": mapped[1], "at": iso()})
@@ -698,6 +769,19 @@ def decide(user_id: str, app_id: str, decision: str) -> dict[str, Any]:
         if cand and "Offer declined" not in cand.badges:
             cand.badges = [*cand.badges, "Offer declined"]
             get_store().upsert_candidate(cand)
+    return _public_app(_sql().query_one("select * from applications where id = ?", (app_id,)))
+
+
+def withdraw(user_id: str, app_id: str) -> dict[str, Any]:
+    row = _sql().query_one("select * from applications where id = ? and user_id = ?", (app_id, user_id))
+    if not row:
+        raise ValueError("Application not found.")
+    if row["status"] in {"joined", "rejected", "withdrawn", "offer"}:
+        raise ValueError("This application can no longer be withdrawn.")
+    events = _load(row["events"], [])
+    events.append({"status": "withdrawn", "label": "Withdrawn by you", "at": iso()})
+    _sql().execute("update applications set status = 'withdrawn', events = ? where id = ?", (_dump(events), app_id))
+    _notify(user_id, f"{row['role']}: you withdrew this application.", f"/student/applications/{app_id}")
     return _public_app(_sql().query_one("select * from applications where id = ?", (app_id,)))
 
 
@@ -925,6 +1009,10 @@ def shared_for_hr(user_id: str) -> dict[str, Any] | None:
         "experience": data.get("experience") or [],
         "projects": data.get("projects") or [],
         "languages": data.get("languages") or [],
+        "certifications": data.get("certifications") or [],
+        "workMode": data.get("workMode") or "",
+        "phone": (data.get("phone") or "") if listed else "",
+        "email": _email(user_id) if listed else "",
         "cvName": data.get("cvName") or "",
         "cvText": data.get("cvText") or "",
         "whatsapp": (data.get("phone") or "") if listed else "",
@@ -986,6 +1074,109 @@ def matching_candidates(title: str, skills: list[Any], location: str, job_id: st
     return out
 
 
+DEMO_EMAIL = "aarav.shah@example.com"
+
+AARAV = {
+    "name": "Aarav Shah",
+    "city": "Bengaluru",
+    "targets": ["AI engineer"],
+    "skills": ["Python", "PyTorch", "Hugging Face"],
+    "skillLevels": {"Python": "Strong", "PyTorch": "Strong", "Hugging Face": "Working"},
+    "github": "https://github.com/huggingface",
+    "linkedin": "",
+    "portfolio": "https://example.com/aarav-shah",
+    "availability": "2 weeks",
+    "salary": "18-24 LPA",
+    "workMode": "Hybrid",
+    "openToWork": True,
+    "headline": "AI engineer · PyTorch and Hugging Face",
+    "about": "Final-year CS student who builds retrieval tools and small model demos in PyTorch. Just finished an ML internship at Northwind Labs and looking for an AI engineer role from June 2026.",
+    "phone": "+919812345670",
+    "education": {"school": "Riverside Institute of Technology", "degree": "B.Tech", "branch": "Computer Science", "year": "2026", "cgpa": "8.6"},
+    "experience": [
+        {"company": "Northwind Labs", "role": "Machine learning intern", "type": "Internship", "start": "Jun 2025", "end": "Aug 2025", "location": "Bengaluru", "description": "Built a retrieval demo over 4,000 product notes with Python and PyTorch.\nCut answer lookup time for the support team from minutes to seconds."},
+        {"company": "Campus AI Club", "role": "Workshop lead", "type": "Part-time", "start": "Aug 2024", "end": "Present", "location": "Bengaluru", "description": "Ran 6 hands-on PyTorch workshops for 120+ juniors."},
+    ],
+    "projects": [
+        {"name": "DocFinder", "title": "DocFinder", "overview": "Search over a folder of notes.", "description": "A small retrieval demo over product notes.", "tech": "Python, Hugging Face", "github": "https://github.com/huggingface/transformers", "live": "https://huggingface.co", "link": "https://github.com/huggingface/transformers", "dates": "2025"},
+        {"name": "TicketSort", "title": "TicketSort", "overview": "Grouped support notes with a Hugging Face model.", "description": "Classified short support notes into a few topics.", "tech": "Python, PyTorch", "github": "https://github.com/huggingface/datasets", "link": "https://github.com/huggingface/datasets", "dates": "2025"},
+    ],
+    "certifications": [
+        {"name": "Hugging Face NLP Course", "issuer": "Hugging Face", "year": "2025"},
+        {"name": "Deep Learning Specialization", "issuer": "DeepLearning.AI", "year": "2024"},
+    ],
+    "languages": ["English", "Hindi", "Gujarati"],
+    "cvName": "Aarav-Shah-CV.txt",
+    "cvText": (
+        "Aarav Shah, AI engineer in Bengaluru. B.Tech Computer Science, "
+        "Riverside Institute of Technology, 2026. Machine learning intern at Northwind Labs. "
+        "Projects: DocFinder and TicketSort. Skills: Python, PyTorch, Hugging Face."
+    ),
+}
+
+
+def _days_ago(days: float) -> str:
+    from datetime import timedelta
+
+    return (now_ist() - timedelta(days=days)).isoformat()
+
+
+def reset_demo_student(user_id: str) -> None:
+    """Put the demo student back to a known state: full profile, three applications, four notices."""
+    from datetime import timedelta
+
+    from app.db.store import get_store
+
+    profile = {**_blank_profile("Aarav Shah"), **json_clone(AARAV)}
+    _sql().execute(
+        "insert into student_profiles (user_id, data) values (?, ?) on conflict(user_id) do update set data = excluded.data",
+        (user_id, _dump(profile)),
+    )
+    _sql().execute("delete from applications where user_id = ?", (user_id,))
+    _sql().execute("delete from student_notices where user_id = ?", (user_id,))
+    store = get_store()
+    seeds = [
+        ("ai-blr", "AI Engineer", "technical", [("applied", "Applied", 12), ("test_sent", "Task sent", 10), ("under_review", "Task submitted", 8), ("technical", "Technical round scheduled", 2)], 82, ""),
+        ("fe-remote", "Frontend Developer", "test_sent", [("applied", "Applied", 5), ("test_sent", "Task sent", 1.1)], None, (now_ist() + timedelta(days=2)).isoformat()),
+        ("design-mum", "UI/UX Designer", "applied", [("applied", "Applied", 0.8)], None, ""),
+    ]
+    for job_id, role, status, events, score, deadline in seeds:
+        if not store.get_job(job_id):
+            continue
+        app_id = f"demo-{job_id}"
+        _sql().execute(
+            """
+            insert into applications (id, user_id, job_id, candidate_id, role, status, events, created_at, score, review, deadline_at)
+            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            on conflict(id) do update set user_id = excluded.user_id, status = excluded.status, events = excluded.events,
+              created_at = excluded.created_at, score = excluded.score, review = excluded.review, deadline_at = excluded.deadline_at
+            """,
+            (
+                app_id, user_id, job_id, _candidate_id(user_id, job_id), role, status,
+                _dump([{"status": st, "label": label, "at": _days_ago(d)} for st, label, d in events]),
+                _days_ago(events[0][2]), score,
+                "Clean retrieval pipeline and honest README. Evaluation could be stronger." if score else "",
+                deadline,
+            ),
+        )
+    for text, href, days in (
+        ("AI Engineer: your technical round is scheduled. Check the details.", "/student/applications/demo-ai-blr", 2),
+        ("Frontend Developer: a work task was sent. Submit it before the deadline.", "/student/applications/demo-fe-remote", 1.1),
+        ("UI/UX Designer: application sent. The hiring team will review it.", "/student/applications/demo-design-mum", 0.8),
+        ("AI Engineer: Proof reviewed your task. Score 82.", "/student/applications/demo-ai-blr", 8),
+    ):
+        _sql().execute(
+            "insert into student_notices (id, text, user_id, href, created_at) values (?, ?, ?, ?, ?)",
+            (uuid4().hex[:12], text, user_id, href, _days_ago(days)),
+        )
+
+
+def json_clone(value: Any) -> Any:
+    import json
+
+    return json.loads(json.dumps(value))
+
+
 def seed_demo() -> None:
     if _sql().query_one("select id from portal_users where email = ?", ("aarav.shah@example.com",)):
         return
@@ -1038,4 +1229,6 @@ def seed_demo() -> None:
                 **extra,
             },
         )
+        if email == DEMO_EMAIL:
+            reset_demo_student(row["id"])
 

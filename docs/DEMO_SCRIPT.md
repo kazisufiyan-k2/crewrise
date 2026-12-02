@@ -1,37 +1,30 @@
-# 3-minute demo path
+# Demo script (about 2–3 minutes)
 
-Use **demo mode** (leave `NEXT_PUBLIC_API_URL` empty) or the API on port 8000. Both follow the same clicks. No Resend key is required: the email preview is the thing to show.
+Kit advice for Homingo Edition 01 is a 2–3 minute screen recording of one real task, start to finish. The official rule is only that the video is short and shows the project working. Record in an incognito window. Keep keys off the screen. Sample people are labelled demo data.
 
-Company on the board can stay as Demo Co., or open **Company** once and set the name, address and HR name. That text is what the emails and the offer letter use.
+No account is required. Use **Try demo as HR** and **Try demo as student**. Email, Google and personal accounts are Phase 2 and are not part of this walkthrough.
 
-1. **Home.** Type a one-line hire, for example "AI engineer in Bengaluru, Python and RAG". Send it. Approve Captain's plan. Wait until the shortlist is on the workspace. Point at the questions tab: each question has one line, "Why we ask this".
-2. **Work test.** Next through the steps with Back and Next. On the send step, pick one person (use someone you can see a contact for, such as Ananya if she is on the shortlist, or Add contact on their profile first). Confirm send. The email preview shows the task, a deadline two days out, and `/submit/<token>`.
-3. **Submit page.** Open that link. It is a public page, not the admin app. Paste a public GitHub repo URL and upload a short PDF or Word file. Submit. Go back to the app: the bell and the "What next" popup say they submitted.
-4. **Hiring Board.** The card is in **Submitted**. Open it and run **AI review**. Proof's note lists what is right, what is missing, code issues, a score and 10 questions. The popup says to schedule the technical round when they passed. A seeded card (Kabir) already shows "Reminder sent …" and another (Samir) shows **Overdue**, if you want that beat without waiting five hours.
-5. **Technical round.** Schedule with a date, time and a Meet link. The email preview includes the link. Mark **Pass** and add a one-line note. The popup points at the HR round.
-6. **HR round.** Schedule, then **Pass** with a note. Open Captain's summary (rank, test score, both notes, recommendation).
-7. **Offer.** Approve the draft so Captain writes the letter with the company name and HR name. **Send offer** (preview again). **Confirm joined**. The card sits in **Joined**.
+## Spoken path
 
-WhatsApp, if a number is saved, is a `wa.me` link with the text filled in. LinkedIn is only the profile URL. Do not promise a paid WhatsApp or LinkedIn API.
+1. **Home (15s).** “Hire by proof, not by resume. Small companies cannot check claims. Students with real skills get filtered out. RiseCrew is a four-agent crew with a human in charge.” Show the hero, the Hiring Board mockup, and the four mascots.
+2. **Enter as HR (60–90s).** Click **Try demo as HR**. Start or open a hire. Show Captain’s plan and the approval step. Open a candidate (for example Ananya Rao). Point at the match score, claim evidence, and that empty fields stay empty. Mention Scout (Crustdata when live) and Proof (Olostep when live). Open the **Hiring Board** and the eight stages. If you have a work test already graded, show the score. Say clearly: nothing is emailed without approval; in demo, mail is an in-app preview.
+3. **Enter as student (40–60s).** From `/login` or the student entry, click **Try demo as student**. You land on Aarav Shah’s seeded profile. Open **CV & Match**. Paste or use a sample job, run the match, confirm a skill, show the rewrite of confirmed skills only.
+4. **Close (10s).** “Judges can do the same in this demo, no sign-up. Live keys are optional; the crew also runs fully local on Ollama.”
 
-## Judge guide
+If time is tight, drop the student segment and keep the HR approval + board + one candidate.
 
-The public home has a **For students** section, plus **Hiring team demo** and **Student demo**. The same buttons are on `/login` and `/student/login`. Judges can also sign up themselves.
+## Shot list (for the video or stills)
 
-- **Try demo as student** logs in as Aarav Shah (`aarav.shah@example.com`, password `demo1234`) with a seeded profile.
-- **Try demo as hiring team** opens the hiring demo at `/app`. No login.
+- Landing hero, board mockup, four standing mascots
+- Login page with only the two demo buttons and the Phase 2 note
+- Hiring home with the standing crew
+- Workspace compact crew row and an approval
+- Candidate profile with evidence links (no invented contacts)
+- Hiring Board, eight stages, scroll
+- Work test score
+- Student CV & Match result and rewrite
+- Optional: `/health` showing `primary: ollama` if you demonstrate local mode
 
-Two minutes:
+## After you record
 
-1. Student: open Roles, then CV & Match. Load a sample, check the match, choose I have this, and rewrite. The preview updates. Download PDF or Word.
-2. Hiring: from Home, ask for an AI engineer, approve the plan, and shortlist. Send a work test, open the submit link, run AI review, pass both rounds, send the offer, and confirm joined.
-
-## Student side
-
-Log in at `/login` and choose **I'm looking for a job**, or open `/student/login`.
-
-Demo accounts (password `demo1234`): `aarav.shah@example.com`, `neha.kapoor@example.com`, `imran.qureshi@example.com`, `diya.menon@example.com`. With the API running, the same accounts exist in SQLite.
-
-1. Sign up or continue as Aarav. Open Profile, add college, a headline and a WhatsApp number, upload a CV, paste a public GitHub URL, turn on open to work, Save, then Check GitHub. Update CV with Rise keeps a Word file's styles. HR sees the CV and WhatsApp only after the student is shortlisted.
-2. Roles lists open hires with a match % and a learning link. Apply adds the student to that shortlist, tagged RiseCrew registered.
-3. Applications shows each step and its time. When HR sends a test, the submit link is on that application. An offer can be accepted or declined there.
+Paste the video URL into the README placeholder at the top of the repository, and into the Homingo dashboard (YouTube, Loom, or Drive with sharing on). Confirm the link plays while logged out or in incognito.

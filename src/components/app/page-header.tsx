@@ -24,7 +24,7 @@ export function PageHeader({
 
 export function Card({ className, children, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("rounded-3xl border border-line bg-white shadow-soft", className)} {...rest}>
+    <div className={cn("rounded-xl border border-line bg-white", className)} {...rest}>
       {children}
     </div>
   );
@@ -44,8 +44,8 @@ export function CardHeader({ title, sub, right, className }: { title: React.Reac
 
 export function EmptyState({ icon, title, text, action }: { icon: React.ReactNode; title: string; text: string; action?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-line bg-white/50 px-6 py-12 text-center">
-      <span className="grid size-12 place-items-center rounded-2xl bg-cream text-subtle">{icon}</span>
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line bg-white/50 px-6 py-12 text-center">
+      <span className="grid size-12 place-items-center rounded-lg bg-cream text-subtle">{icon}</span>
       <p className="mt-4 text-[15px] font-semibold text-ink">{title}</p>
       <p className="mt-1 max-w-xs text-[13px] text-subtle">{text}</p>
       {action && <div className="mt-5">{action}</div>}

@@ -93,6 +93,45 @@ const WORKER: Partial<Record<Phase, AgentId>> = {
   "offer-drafting": "captain",
 };
 
+const CREW: AgentId[] = ["scout", "proof", "captain"];
+
+function crewLine(id: AgentId, phase: Phase, worker?: AgentId): string {
+  if (worker === id) {
+    if (id === "scout") return phase.startsWith("test") ? "Formatting" : "Searching";
+    if (id === "proof") return phase === "test-out" ? "Waiting" : "Checking";
+    return phase === "offer-drafting" ? "Drafting" : phase === "plan-review" ? "Waiting" : "Planning";
+  }
+  if (id === "scout") return phase === "plan-review" || phase === "planning" ? "Standing by" : "Ready";
+  if (id === "proof") return phase === "planning" || phase === "plan-review" || phase === "searching" ? "Standing by" : "Ready";
+  return "Listening";
+}
+
+function CrewThinking({ phase, worker }: { phase: Phase; worker?: AgentId }) {
+  return (
+    <ul className="mt-2 flex h-10 items-center gap-1 overflow-x-auto" data-testid="crew-thinking" aria-label="Agent status">
+      {CREW.map((id) => {
+        const active = worker === id;
+        const a = AGENTS[id];
+        return (
+          <li
+            key={id}
+            className={cn(
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-1.5",
+              active ? "bg-white shadow-soft ring-1 ring-line" : "opacity-70",
+            )}
+          >
+            <AgentAvatar agent={id} size="xs" mood={active ? "working" : "idle"} />
+            <span className="whitespace-nowrap text-[11.5px] leading-none">
+              <span className={cn("font-semibold", active ? "text-ink" : "text-ink-2")}>{a.name}</span>
+              {active && <span className="text-subtle"> · {crewLine(id, phase, worker)}</span>}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function autoTab(r: HireRun) {
   if (r.phase === "planning" || r.phase === "plan-review" || r.phase === "plan-rejected") return "plan";
   if (r.phase === "searching" && !r.found) return "skills";
@@ -111,7 +150,7 @@ export default function WorkspacePage() {
 
   if (!ready) {
     return (
-      <div className="grid h-[calc(100dvh-4rem)] gap-0 lg:grid-cols-[420px_1fr]">
+      <div className="grid h-[calc(100dvh-4rem)] gap-0 md:grid-cols-[minmax(300px,400px)_1fr] lg:grid-cols-[420px_1fr]">
         <div className="space-y-4 border-r border-line p-5">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="flex gap-3">
@@ -208,21 +247,24 @@ function LiveWorkspace({ run }: { run: HireRun }) {
       <div className="border-b border-line bg-cream-2/20 px-3 py-2.5 sm:px-4">
         <FlowBar run={run} handles={["approve-plan"]} onAction={() => setConfirm("approve")} />
       </div>
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(360px,420px)_1fr]">
+      <div className="grid min-h-0 flex-1 md:grid-cols-[minmax(300px,400px)_1fr] lg:grid-cols-[minmax(360px,420px)_1fr]">
         {/* LEFT: chat */}
         <section className="flex min-h-0 flex-col border-r border-line bg-cream-2/30" aria-label="Agent chat">
-          <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
-            <div className="min-w-0">
-              <p className="truncate text-[14.5px] font-semibold text-ink" data-testid="run-title">
-                {run.title}
-              </p>
-              <p className="text-[12px] text-subtle">
-                {run.pay} · started <Ago at={run.createdAt} />
-              </p>
+          <div className="border-b border-line px-5 py-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="truncate text-[14.5px] font-semibold text-ink" data-testid="run-title">
+                  {run.title}
+                </p>
+                <p className="text-[12px] text-subtle">
+                  {run.pay} · started <Ago at={run.createdAt} />
+                </p>
+              </div>
+              <button onClick={() => setConfirm("discard")} className={cn(btn.ghost, btn.sm)} aria-label="Cancel this hire">
+                <Trash2 className="size-3.5" /> Cancel hire
+              </button>
             </div>
-            <button onClick={() => setConfirm("discard")} className={cn(btn.ghost, btn.sm)} aria-label="Cancel this hire">
-              <Trash2 className="size-3.5" /> Cancel hire
-            </button>
+            <CrewThinking phase={p} worker={worker} />
           </div>
 
           <div ref={scroller} className="scrollbar-thin flex-1 space-y-5 overflow-y-auto px-5 py-5" data-testid="chat">
@@ -233,7 +275,7 @@ function LiveWorkspace({ run }: { run: HireRun }) {
             <AnimatePresence>
               {worker && (
                 <motion.div key={worker} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex items-center gap-2.5">
-                  <AgentAvatar agent={worker} size="md" />
+                  <AgentAvatar agent={worker} size="md" mood="working" />
                   <AgentPill agent={worker}>{next.label}</AgentPill>
                 </motion.div>
               )}
@@ -567,7 +609,7 @@ function Pending({ agent, text, busy = true }: { agent: AgentId; text: string; b
   return (
     <div className="rounded-3xl border border-line bg-white p-5 shadow-soft">
       <div className="mb-5 flex items-center gap-2.5 text-[13px] text-subtle">
-        <AgentAvatar agent={agent} size="sm" />
+        <AgentAvatar agent={agent} size="sm" mood={busy ? "working" : "idle"} />
         {text}
         {busy && (
           <AgentPill agent={agent} size="sm">

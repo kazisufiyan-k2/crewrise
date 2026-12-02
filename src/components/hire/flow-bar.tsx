@@ -3,6 +3,16 @@
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check } from "lucide-react";
 import { BusyLabel } from "@/components/crew/agent-pill";
+import type { AgentId } from "@/lib/types";
+
+function agentFromLabel(label: string): AgentId {
+  const t = label.toLowerCase();
+  if (t.includes("scout")) return "scout";
+  if (t.includes("proof")) return "proof";
+  if (t.includes("rise")) return "rise";
+  return "captain";
+}
+
 import { btn } from "@/components/app/btn";
 import { FLOW, beginTest, finishTests, formatTest, nextAction, openOffer, replan, stepHref, stepIndex, type NextAction } from "@/lib/hire/store";
 import type { HireRun } from "@/lib/hire/types";
@@ -91,7 +101,7 @@ export function FlowBar({ run, onAction, handles = [], className }: { run: HireR
             data-testid="flow-next"
           >
             {next.busy ? (
-              <BusyLabel>{next.label}</BusyLabel>
+              <BusyLabel agent={agentFromLabel(next.label)}>{next.label}</BusyLabel>
             ) : (
               <>
                 {next.label} <ArrowRight className="size-4" />
