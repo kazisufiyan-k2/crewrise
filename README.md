@@ -450,4 +450,4 @@ Sample candidates (Ananya Rao, Kabir Sen, Dev Malhotra, and others) and the stud
 
 ## License
 
-© 2026 RiseCrew. All rights reserved. Built by team terise (Kazi Sufiyan Mohsin and Ashrafeen Khan) for Homingo Hackathon Edition 01.
+© 2026 RiseCrew. All rights reserved. Built by team terise for Homingo Hackathon Edition 01.
