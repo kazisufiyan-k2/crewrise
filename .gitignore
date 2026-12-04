@@ -54,3 +54,7 @@ backend/.pytest_cache/
 # local archives and logs
 *.zip
 *.log
+
+# OpenNext / Cloudflare
+.open-next
+.wrangler
