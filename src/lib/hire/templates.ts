@@ -68,7 +68,7 @@ export const PAY_OPTIONS = ["Competitive", "₹20k–30k / month", "₹6–10 LP
 
 export const templateById = (id?: string | null) => ROLE_TEMPLATES.find((t) => t.id === id);
 
-/** Map free text to one of the demo openings. Word boundaries so "Mumbai" or "Chennai" never reads as "AI". */
+/** Map free text to one of the demo openings for fixture skills and tests. Not used for the hire title. */
 export function inferOpening(prompt: string): string {
   const p = prompt.toLowerCase();
   if (/\b(account(ant|ing|s)?|tally|gst|ca)\b/.test(p)) return "acc-surat";
@@ -76,6 +76,96 @@ export function inferOpening(prompt: string): string {
   if (/\b(design(er)?|figma|ui\/ux|ux|ui)\b/.test(p)) return "design-mum";
   if (/\b(market(er|ing)?|seo|ads|campaigns?)\b/.test(p)) return "mkt-del";
   return "ai-blr";
+}
+
+const CITIES: [string, string][] = [
+  ["delhi ncr", "Delhi NCR"],
+  ["new delhi", "Delhi"],
+  ["bangalore", "Bengaluru"],
+  ["bengaluru", "Bengaluru"],
+  ["gurugram", "Gurugram"],
+  ["gurgaon", "Gurugram"],
+  ["ahmedabad", "Ahmedabad"],
+  ["hyderabad", "Hyderabad"],
+  ["chandigarh", "Chandigarh"],
+  ["chennai", "Chennai"],
+  ["kolkata", "Kolkata"],
+  ["mumbai", "Mumbai"],
+  ["lucknow", "Lucknow"],
+  ["indore", "Indore"],
+  ["surat", "Surat"],
+  ["noida", "Noida"],
+  ["kochi", "Kochi"],
+  ["pune", "Pune"],
+  ["jaipur", "Jaipur"],
+  ["delhi", "Delhi"],
+];
+
+const ACRONYMS = new Set(["ai", "ml", "ui", "ux", "hr", "qa", "gst", "sql", "it", "ios", "sde", "sre"]);
+
+function titleCaseRole(value: string): string {
+  return value
+    .split(/\s+/)
+    .map((w) => {
+      const word = w.replace(/[.,]+$/g, "");
+      if (ACRONYMS.has(word.toLowerCase())) return word.toUpperCase();
+      if (!word) return word;
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    })
+    .join(" ")
+    .trim();
+}
+
+/** Normalise a backend or typed location to "City · Mode" when we can. */
+export function formatHireLocation(loc: string): string {
+  const t = loc.trim();
+  if (!t) return t;
+  if (t.includes(" · ")) return t;
+  if (/\//.test(t) && /remote/i.test(t)) {
+    const city = t.split("/")[0].split(",")[0].trim();
+    return city && !/^remote$/i.test(city) ? `${city} · Remote` : "India · Remote";
+  }
+  if (/^remote\b/i.test(t)) return "India · Remote";
+  return t.replace(/,?\s*India$/i, "").trim() || t;
+}
+
+/** Role, city and work mode from the owner's prompt. Never defaults to a demo role. */
+export function parseHireRequest(prompt: string): { role?: string; location?: string } {
+  const raw = (prompt || "").replace(/\s+/g, " ").trim();
+  if (!raw) return {};
+  const lower = raw.toLowerCase();
+  let city: string | undefined;
+  for (const [key, label] of CITIES) {
+    if (new RegExp(`\\b${key}\\b`).test(lower)) {
+      city = label;
+      break;
+    }
+  }
+  if (!city) {
+    const m = raw.match(/\b(?:in|at|near|from)\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)?)/);
+    const g = m?.[1]?.trim();
+    if (g && !/^(India|Remote|Office)$/i.test(g)) city = g;
+  }
+  const mode = /\b(remote|wfh|work[\s-]?from[\s-]?home)\b/i.test(raw)
+    ? "Remote"
+    : /\bhybrid\b/i.test(raw)
+      ? "Hybrid"
+      : /\b(on[\s-]?site|in[\s-]?office)\b/i.test(raw)
+        ? "On site"
+        : undefined;
+  let location: string | undefined;
+  if (city && mode) location = `${city} · ${mode}`;
+  else if (city) location = city;
+  else if (mode === "Remote") location = "India · Remote";
+  else if (mode) location = `India · ${mode}`;
+
+  let role: string | undefined;
+  const m = raw.match(/\b(?:hire|hiring|need|needed|looking for|want|wanted|recruit)\s+(?:an?\s+)?([A-Za-z][A-Za-z0-9 /+&.-]{2,40})/i);
+  if (m) {
+    const guess = m[1].replace(/\s+(?:in|at|who|that|with|for|to|from)\b[\s\S]*/i, "").trim().replace(/[.,]+$/g, "");
+    if (guess.length > 2 && guess.length < 42 && !/^(someone|people|person)$/i.test(guess)) role = titleCaseRole(guess);
+  }
+  return { role, location };
 }
 
 interface TestPack {

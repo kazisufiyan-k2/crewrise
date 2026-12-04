@@ -129,6 +129,9 @@ export interface WorkspaceData {
   /** Live backend only */
   pendingApproval?: { type?: string } | null;
   graphStatus?: string;
+  title?: string;
+  location?: string;
+  salary?: string;
 }
 export const getWorkspace = (openingId: string) =>
   request<WorkspaceData>(`/workspace/${openingId}`, () => mock.workspaceFor(openingId));
