@@ -76,7 +76,7 @@ Safety in one sentence: the graph **interrupts for human approval** before a pla
 
 Hiring in India has two sides, and both are stuck.
 
-**HR and small companies.** Any small business, startup, or team that hires may have no HR desk, and they drown in resumes. They cannot tell a real project from a keyword list. Finding someone takes days and often a recruiter fee. Claims are almost never checked against a repo, a portfolio, or a live work test.
+**HR and small companies.** Built for small businesses, startups, and growing teams that need to hire well without a big HR team. They still drown in resumes. They cannot tell a real project from a keyword list. Finding someone takes days and often a recruiter fee. Claims are almost never checked against a repo, a portfolio, or a live work test.
 
 **Students, especially from ordinary and tier-3 colleges.** Many are self-taught: open source, internet courses, shipped side projects. They still get dropped by keyword filters and college-name bias. They get no feedback. A rejection is a closed door.
 
