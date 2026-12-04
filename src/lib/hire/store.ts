@@ -19,7 +19,7 @@ import { portfolioOf } from "./portfolio";
 import { PASS_MARK, formatHireLocation, gradeFor, hoursFromNotes, inferOpening, parseHireRequest, templateById, testPackFor } from "./templates";
 import type { Actor, Assignment, AutoKind, BoardEntry, CompanyProfile, EmailDraft, HireRun, HireState, Move, Phase, Recipient, RunEvent, RunMessage, Verification } from "./types";
 
-const KEY = "risecrew-hire-v13";
+const KEY = "risecrew-hire-v14";
 type SavedHire = Omit<HireState, "v"> & { v: number };
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -227,7 +227,7 @@ function freshState(now: number): HireState {
     rounds: {},
     notices: d.notices,
     nudge: d.nudge,
-    preview: d.preview,
+    preview: null,
   };
 }
 
