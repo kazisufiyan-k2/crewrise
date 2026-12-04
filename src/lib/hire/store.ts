@@ -12,13 +12,14 @@ import { COMPANY } from "../mock/company";
 import { CANDIDATES, CANDIDATES_BY_JOB, OPENINGS } from "../mock";
 import { workspaceFor } from "../mock/workspace";
 import type { BoardStage, Candidate, ChatStep } from "../types";
+import demoHireData from "./demo-hire.json";
 import { offerLetter, reminderEmail, taskBody, testEmail } from "./letters";
 import { asCandidate, ensureDemoApp, noteDemoStage, studentsForRole } from "../student-portal/demo";
 import { portfolioOf } from "./portfolio";
 import { PASS_MARK, gradeFor, hoursFromNotes, inferOpening, templateById, testPackFor } from "./templates";
 import type { Actor, Assignment, AutoKind, BoardEntry, CompanyProfile, EmailDraft, HireRun, HireState, Move, Phase, Recipient, RunEvent, RunMessage, Verification } from "./types";
 
-const KEY = "risecrew-hire-v12";
+const KEY = "risecrew-hire-v13";
 type SavedHire = Omit<HireState, "v"> & { v: number };
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -187,19 +188,46 @@ function seedAssignments(now: number): Record<string, Assignment> {
   };
 }
 
+/** A hire already in progress (work test sent), captured from the real demo flow, so a first visit never lands on an empty workspace. */
+interface DemoHire {
+  base: number;
+  activeId: string;
+  run: HireRun;
+  board: Record<string, BoardEntry>;
+  assignments: Record<string, Assignment>;
+  contacts: HireState["contacts"];
+  notices: HireState["notices"];
+  preview: HireState["preview"];
+  nudge: HireState["nudge"];
+}
+
+function demoHire(now: number): DemoHire {
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const delta = now - (demoHireData as unknown as DemoHire).base;
+  const walk = (v: unknown): unknown => {
+    if (typeof v === "number") return v > 1e12 ? v + delta : v;
+    if (typeof v === "string") return v.replace(/__ORIGIN__/g, origin);
+    if (Array.isArray(v)) return v.map(walk);
+    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)]));
+    return v;
+  };
+  return walk(demoHireData) as DemoHire;
+}
+
 function freshState(now: number): HireState {
+  const d = demoHire(now);
   return {
     v: 12,
-    runs: seedRuns(now),
-    activeId: null,
-    board: seedBoard(now),
+    runs: [d.run, ...seedRuns(now)],
+    activeId: d.activeId,
+    board: { ...seedBoard(now), ...d.board },
     company: defaultCompany(),
-    contacts: {},
-    assignments: seedAssignments(now),
+    contacts: d.contacts,
+    assignments: { ...seedAssignments(now), ...d.assignments },
     rounds: {},
-    notices: [],
-    nudge: null,
-    preview: null,
+    notices: d.notices,
+    nudge: d.nudge,
+    preview: d.preview,
   };
 }
 
