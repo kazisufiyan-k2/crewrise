@@ -1,3 +1,5 @@
+> **Note (December 2026).** This 2–3 minute shot list is a short outline and is partly outdated. The current live product is at https://risecrew.risecrew.workers.dev. The flow now is: as HR, start a hire from a one-line prompt, approve Captain’s plan, watch Scout source people and Proof check claims, send a work test, run AI review on the Hiring Board, move the candidate through Technical and HR, then approve the offer; then as a student, apply to a fitting role, open Applications, and use CV & Match through the match, confirmed skills, and the rewritten CV. A video link will go in the README when it is uploaded. Judges can type their own role; the real agents run.
+
 # Demo script (about 2–3 minutes)
 
 Kit advice for Homingo Edition 01 is a 2–3 minute screen recording of one real task, start to finish. The official rule is only that the video is short and shows the project working. Record in an incognito window. Keep keys off the screen. Sample people are labelled demo data.

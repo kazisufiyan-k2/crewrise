@@ -24,9 +24,13 @@
   Built by <strong>team terise</strong> in Surat, Gujarat, for <a href="https://hackathon.homingo.co.in/">Homingo Hackathon Edition 01</a>, Agents track.
 </p>
 
-<p align="center"><strong>Live demo:</strong> TODO — paste the public Vercel URL here.</p>
+<p align="center"><strong>Live demo (frontend):</strong> <a href="https://risecrew.risecrew.workers.dev">https://risecrew.risecrew.workers.dev</a> (Cloudflare Workers)</p>
 
-<p align="center"><strong>Demo video:</strong> TODO — paste the YouTube, Loom, or Google Drive link here (link sharing on).</p>
+<p align="center"><strong>Backend API:</strong> <a href="https://risecrew-backend-production.up.railway.app">https://risecrew-backend-production.up.railway.app</a> (Railway, FastAPI + LangGraph)</p>
+
+<p align="center"><strong>Database:</strong> SQLite on the Railway backend. Supabase is planned later.</p>
+
+<p align="center"><strong>Demo video:</strong> TODO — paste the YouTube link here.</p>
 
 No account is required. Open the product and use **Try demo as HR** or **Try demo as student**. Real email, Google and personal accounts come in Phase 2.
 
@@ -72,7 +76,7 @@ Safety in one sentence: the graph **interrupts for human approval** before a pla
 
 Hiring in India has two sides, and both are stuck.
 
-**HR and small companies.** A clinic, a textile trader, a five-person startup — they need one accountant or one engineer, they have no HR desk, and they drown in resumes. They cannot tell a real project from a keyword list. Finding someone takes days and often a recruiter fee. Claims are almost never checked against a repo, a portfolio, or a live work test.
+**HR and small companies.** Built for small businesses, startups, and growing teams that need to hire well without a big HR team. They still drown in resumes. They cannot tell a real project from a keyword list. Finding someone takes days and often a recruiter fee. Claims are almost never checked against a repo, a portfolio, or a live work test.
 
 **Students, especially from ordinary and tier-3 colleges.** Many are self-taught: open source, internet courses, shipped side projects. They still get dropped by keyword filters and college-name bias. They get no feedback. A rejection is a closed door.
 
@@ -127,7 +131,7 @@ Four named agents share one hiring graph and one student path. They are not four
   </tr>
   <tr>
     <td valign="top">
-      <strong>Use case.</strong> An owner types “Need an accountant in Surat who knows Tally and GST.” Scout turns that into a checklist, searches people, and drafts a live work test instead of a keyword screen.
+      <strong>Use case.</strong> An owner types “Need a data analyst who knows SQL and Power BI.” Scout turns that into a checklist, searches people, and drafts a live work test instead of a keyword screen.
     </td>
     <td valign="top">
       <strong>Use case.</strong> The same one-line request becomes a plan with steps and questions. The graph pauses. The owner approves or edits it before Scout or Proof go further, and before any offer is drafted or sent.
