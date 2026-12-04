@@ -40,7 +40,7 @@ export default function AboutPage() {
             </span>
             <h2 className="mt-6 text-[26px] font-semibold tracking-[-0.04em] text-ink">For small businesses</h2>
             <p className="mt-3 text-[15px] leading-relaxed text-subtle">
-              A textile trader, a clinic or a kirana chain does not have an HR team. They still need to hire well. RiseCrew gives them a crew that finds people, tests real work and checks every claim, while the owner keeps the final say.
+              Any small business, startup, or team that hires may not have an HR team. They still need to hire well. RiseCrew gives them a crew that finds people, tests real work and checks every claim, while the owner keeps the final say.
             </p>
           </Reveal>
           <Reveal delay={0.08} className="rounded-[32px] border border-line bg-white p-8 shadow-soft">
