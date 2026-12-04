@@ -217,6 +217,9 @@ class WorkspaceData(CamelModel):
     pending_approval: dict[str, Any] | None = None
     graph_status: str = "idle"
     sources: dict[str, SourceKind] = Field(default_factory=dict)
+    title: str | None = None
+    location: str | None = None
+    salary: str | None = None
 
 
 class StartRunRequest(CamelModel):

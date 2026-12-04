@@ -73,6 +73,9 @@ def get_workspace(opening_id: str) -> WorkspaceData | None:
         pending_approval=_load(job.get("pending_approval"), None),
         graph_status=job.get("graph_status") or "idle",
         sources=ws.get("sources") or {},
+        title=job.get("title") or None,
+        location=job.get("location") or None,
+        salary=job.get("salary") or None,
     )
 
 

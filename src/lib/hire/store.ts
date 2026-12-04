@@ -16,10 +16,10 @@ import demoHireData from "./demo-hire.json";
 import { offerLetter, reminderEmail, taskBody, testEmail } from "./letters";
 import { asCandidate, ensureDemoApp, noteDemoStage, studentsForRole } from "../student-portal/demo";
 import { portfolioOf } from "./portfolio";
-import { PASS_MARK, gradeFor, hoursFromNotes, inferOpening, templateById, testPackFor } from "./templates";
+import { PASS_MARK, formatHireLocation, gradeFor, hoursFromNotes, inferOpening, parseHireRequest, templateById, testPackFor } from "./templates";
 import type { Actor, Assignment, AutoKind, BoardEntry, CompanyProfile, EmailDraft, HireRun, HireState, Move, Phase, Recipient, RunEvent, RunMessage, Verification } from "./types";
 
-const KEY = "risecrew-hire-v13";
+const KEY = "risecrew-hire-v14";
 type SavedHire = Omit<HireState, "v"> & { v: number };
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -227,7 +227,7 @@ function freshState(now: number): HireState {
     rounds: {},
     notices: d.notices,
     nudge: d.nudge,
-    preview: d.preview,
+    preview: null,
   };
 }
 
@@ -680,22 +680,31 @@ export interface NewRunInput {
 export async function createRun(input: NewRunInput): Promise<string> {
   const prompt = `${input.request}\nLocation: ${input.location}\nPay: ${input.pay}`;
   const tpl = templateById(input.templateId);
+  const parsed = tpl ? {} : parseHireRequest(input.request);
   const openingId = tpl?.id ?? inferOpening(input.request);
   let backendId: string | undefined;
   let livePlan: HireRun["livePlan"];
+  let liveTitle: string | undefined;
+  let liveLocation: string | undefined;
   await apiReachable();
   if (isLiveApi()) {
     try {
       // Captain plans on the backend (Gemini, Groq fallback) and pauses for approval.
       backendId = (await startRun(prompt))?.runId;
-      if (backendId) livePlan = planFrom(await getWorkspace(backendId));
+      if (backendId) {
+        const ws = await getWorkspace(backendId);
+        livePlan = planFrom(ws);
+        liveTitle = ws.title?.trim() || undefined;
+        liveLocation = ws.location?.trim() ? formatHireLocation(ws.location) : undefined;
+      }
     } catch {
       /* backend unreachable: run on the local demo data */
     }
   }
   // Role skills, questions and a starting shortlist. Live candidates replace these after plan approval.
   const data: WorkspaceData = workspaceFor(openingId);
-  const role = tpl?.role ?? OPENINGS.find((o) => o.id === openingId)?.title ?? "New role";
+  const role = tpl?.role ?? liveTitle ?? parsed.role ?? "New role";
+  const location = tpl ? input.location : (liveLocation ?? parsed.location ?? input.location);
   const now = Date.now();
   const id = uid("run");
   const extras = isLiveApi()
@@ -709,9 +718,9 @@ export async function createRun(input: NewRunInput): Promise<string> {
     id,
     openingId,
     role,
-    title: `${role} · ${input.location}`,
+    title: `${role} · ${location}`,
     request: input.request,
-    location: input.location,
+    location,
     pay: input.pay,
     createdAt: now,
     updatedAt: now,
