@@ -30,7 +30,7 @@
 
 <p align="center"><strong>Database:</strong> SQLite on the Railway backend. Supabase is planned later.</p>
 
-<p align="center"><strong>Demo video:</strong> TODO — paste the YouTube link here.</p>
+<p align="center"><strong>Demo video:</strong> <a href="https://youtu.be/d6gtS6i-8k8">Watch on YouTube</a> · <strong>Pitch deck:</strong> <a href="https://drive.google.com/file/d/1rn3qIFu2YjYWdB3zUKGrpOW9fnGuIEc7/view?usp=sharing">PDF</a></p>
 
 No account is required. Open the product and use **Try demo as HR** or **Try demo as student**. Real email, Google and personal accounts come in Phase 2.
 
